@@ -1,30 +1,47 @@
 # SID Wangunsari — Sistem Administrasi Desa
 
-Aplikasi internal untuk perangkat desa Wangunsari: data penduduk, kartu keluarga, mutasi, surat-menyurat, pelayanan, bantuan sosial, dan inventaris.
+SID Wangunsari adalah aplikasi internal untuk mendukung administrasi Pemerintah Desa Wangunsari. Website profil desa untuk masyarakat merupakan aplikasi terpisah.
 
-> Website profil desa (publik) dikembangkan terpisah. Kedua sistem direncanakan memakai satu basis data dengan pemisahan hak akses.
+## Status proyek
 
-## Teknologi
+Proyek saat ini masih berupa fondasi aplikasi. Fitur yang sudah tersedia mencakup:
 
-| Komponen | Versi / Pilihan |
+- Login, logout, reset kata sandi, dan autentikasi dua faktor.
+- Dashboard awal yang masih berupa placeholder.
+- Pengaturan profil, kata sandi, tampilan, dan penghapusan akun.
+
+Modul data penduduk, kartu keluarga, mutasi, surat-menyurat, pelayanan, bantuan sosial, inventaris, dan laporan **belum diimplementasikan**. Daftar tersebut merupakan arah pengembangan, bukan fitur yang sudah dapat digunakan. Skema basis data saat ini masih berisi tabel dasar Laravel untuk pengguna, sesi, cache, dan antrean; belum ada tabel domain administrasi desa maupun sistem role dan hak akses.
+
+Registrasi publik juga belum diaktifkan. Saat ini belum tersedia alur khusus untuk membuat dan mengelola akun perangkat desa.
+
+## Tech stack
+
+| Komponen | Teknologi / versi minimum |
 |---|---|
-| Framework | Laravel 13 |
-| Starter kit | Livewire (autentikasi Laravel Fortify) |
-| CSS | Tailwind CSS (via Vite) |
-| Database | MySQL / MariaDB |
-| PHP | 8.3 atau lebih baru |
+| Bahasa server | PHP `^8.3` |
+| Framework | Laravel `^13.17` |
+| UI reaktif | Livewire `^4.1` |
+| Autentikasi | Laravel Fortify `^1.37.2` |
+| Komponen UI | Flux UI `^2.13.1` |
+| CSS | Tailwind CSS `^4.0.7` |
+| Build aset | Vite Plus dan Laravel Vite Plugin |
+| Basis data yang dipilih | MySQL (`.env.example`); MariaDB juga didukung |
+| Pengujian | Pest `^5.3` |
+
+Untuk pengembangan lokal di Windows, **Laragon dengan MySQL atau MariaDB** merupakan pilihan yang praktis. Laragon adalah rekomendasi lingkungan lokal, bukan dependensi aplikasi; aplikasi Laravel juga dapat dijalankan di lingkungan lain yang menyediakan PHP, Composer, Node.js, dan basis data yang sesuai.
+
+Catatan database: `.env.example` proyek ini menggunakan MySQL pada `127.0.0.1:3306`. Konfigurasi Laravel juga mendukung MariaDB. Jika `DB_CONNECTION` tidak disetel, konfigurasi Laravel menggunakan SQLite sebagai nilai bawaan.
 
 ## Prasyarat
 
-Pastikan sudah terpasang:
+- PHP 8.3 atau lebih baru.
+- Composer 2.
+- Node.js dan npm.
+- MySQL atau MariaDB (untuk konfigurasi yang disarankan).
+- Ekstensi PHP `pdo_mysql` saat menggunakan MySQL/MariaDB.
+- Git.
 
-- PHP >= 8.3 dengan ekstensi `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `zip`, `gd`
-- Composer 2
-- Node.js dan npm
-- MySQL / MariaDB
-- Git
-
-Cek versi:
+Periksa instalasi:
 
 ```bash
 php -v
@@ -34,148 +51,118 @@ npm -v
 mysql --version
 ```
 
-> Rekomendasi di Windows: [Laragon](https://laragon.org) atau Laravel Herd, karena PHP, MySQL, dan Composer sudah termasuk.
+## Menjalankan di Windows dengan Laragon
 
-## Instalasi (clone dari repository)
+1. Jalankan MySQL/MariaDB dari Laragon.
+2. Clone repository dan buka terminal di direktori proyek:
 
-### 1. Clone dan masuk ke folder proyek
+   ```bash
+   git clone <url-repository> sid-wangunsari
+   cd sid-wangunsari
+   ```
 
-```bash
-git clone <url-repository> sid-wangunsari
-cd sid-wangunsari
-```
+3. Pasang dependensi PHP dan JavaScript:
 
-### 2. Pasang dependensi
+   ```bash
+   composer install
+   npm install
+   ```
 
-```bash
-composer install
-npm install
-```
+4. Salin `.env.example` menjadi `.env`, lalu buat application key. Di PowerShell:
 
-### 3. Siapkan file environment
+   ```powershell
+   if (-not (Test-Path .env)) {
+       Copy-Item .env.example .env
+       php artisan key:generate
+   }
+   ```
 
-```bash
-cp .env.example .env        # Windows CMD: copy .env.example .env
-php artisan key:generate
-```
+   Jika `.env` sudah ada, jangan menimpanya atau mengganti `APP_KEY`; cukup periksa dan sesuaikan nilai konfigurasi yang diperlukan.
 
-### 4. Buat database
+5. Buat basis data kosong bernama `sid_wangunsari` melalui phpMyAdmin/HeidiSQL atau jalankan SQL berikut:
 
-Buat database kosong di MySQL:
+   ```sql
+   CREATE DATABASE sid_wangunsari
+       CHARACTER SET utf8mb4
+       COLLATE utf8mb4_unicode_ci;
+   ```
 
-```sql
-CREATE DATABASE sid_wangunsari CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
+6. Pastikan konfigurasi koneksi di `.env` sesuai dengan MySQL/MariaDB Laragon:
 
-### 5. Atur `.env`
+   ```dotenv
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=sid_wangunsari
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
 
-Sesuaikan nilai berikut:
+   Sesuaikan nama pengguna dan kata sandi bila instalasi lokal Anda tidak menggunakan nilai tersebut.
 
-```dotenv
-APP_NAME="SID Wangunsari"
-APP_URL=http://localhost:8000
-APP_TIMEZONE=Asia/Jakarta
+7. Jalankan migrasi:
 
-APP_LOCALE=id
-APP_FALLBACK_LOCALE=en
-APP_FAKER_LOCALE=id_ID
+   ```bash
+   php artisan migrate
+   ```
 
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=sid_wangunsari
-DB_USERNAME=root
-DB_PASSWORD=
-```
+   Untuk membuat akun data uji lokal, jalankan `php artisan db:seed`. Seeder saat ini membuat `test@example.com` dengan kata sandi `password`; kredensial ini hanya untuk pengembangan lokal dan tidak boleh digunakan di server publik atau produksi.
 
-Session, cache, dan queue memakai driver `database`, jadi tabelnya dibuat otomatis oleh migrasi.
+8. Jalankan aplikasi dan Vite di dua terminal:
 
-### 6. Jalankan migrasi
+   ```bash
+   php artisan serve
+   ```
 
-```bash
-php artisan migrate
-```
+   ```bash
+   npm run dev
+   ```
 
-Jika ada seeder (role dan akun admin awal):
+   Buka <http://localhost:8000>.
 
-```bash
-php artisan db:seed
-```
+## Build aset dan pengujian
 
-### 7. Buat symbolic link storage
-
-Diperlukan untuk file upload (foto, lampiran, dokumen):
-
-```bash
-php artisan storage:link
-```
-
-### 8. Jalankan aplikasi
-
-Cara cepat (server Laravel dan Vite sekaligus):
-
-```bash
-composer run dev
-```
-
-Atau di dua terminal terpisah:
-
-```bash
-php artisan serve
-npm run dev
-```
-
-Buka <http://localhost:8000>.
-
-## Build untuk produksi
+Build aset untuk produksi:
 
 ```bash
 npm run build
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
 ```
 
-Di server produksi pastikan:
+Jalankan pengujian:
 
-- `APP_ENV=production` dan `APP_DEBUG=false`
-- `APP_KEY` baru, jangan memakai key dari lingkungan lokal
-- `.env` tidak masuk ke repository
-- Backup database terjadwal (data penduduk sangat sensitif)
+```bash
+php artisan test
+```
 
-## Perintah yang sering dipakai
+## Perintah yang sering digunakan
 
 | Perintah | Fungsi |
 |---|---|
-| `php artisan migrate` | Menjalankan migrasi baru |
-| `php artisan migrate:fresh --seed` | Reset database lalu seed ulang (hanya untuk lokal) |
-| `php artisan make:model Nama -mfs` | Membuat model + migrasi + factory + seeder |
-| `php artisan optimize:clear` | Membersihkan semua cache |
-| `php artisan test` | Menjalankan test |
-| `npm run build` | Build aset produksi |
+| `php artisan migrate` | Menjalankan migrasi yang belum diterapkan |
+| `php artisan db:seed` | Membuat data uji dari seeder (khusus lokal) |
+| `php artisan migrate:fresh --seed` | Menghapus semua tabel lalu migrasi dan seed ulang; hanya untuk database lokal |
+| `php artisan optimize:clear` | Membersihkan cache Laravel |
+| `php artisan test` | Menjalankan pengujian |
+| `npm run dev` | Menjalankan Vite dalam mode pengembangan |
+| `npm run build` | Membuat build aset produksi |
 
-## Troubleshooting
+## Arah pengembangan
 
-| Masalah | Solusi |
-|---|---|
-| `could not find driver` | Aktifkan `extension=pdo_mysql` di `php.ini`, restart PHP/server |
-| `Access denied for user 'root'` | Periksa `DB_USERNAME` dan `DB_PASSWORD` di `.env` |
-| `Unknown database` | Database belum dibuat (lihat langkah 4) |
-| Perubahan `.env` tidak terbaca | Jalankan `php artisan config:clear` |
-| Tampilan tanpa style | Pastikan `npm run dev` berjalan, atau jalankan `npm run build` |
-| Gambar upload tidak tampil | Jalankan `php artisan storage:link` |
+1. Menyelesaikan kebutuhan akun, role, dan hak akses perangkat desa.
+2. Data wilayah, penduduk, dan kartu keluarga.
+3. Pencatatan mutasi penduduk serta kelahiran dan kematian.
+4. Pengelolaan surat dan pelayanan masyarakat.
+5. Bantuan sosial, inventaris desa, dan laporan.
 
-## Tahap pengembangan
+Urutan dan cakupan fitur dapat berubah mengikuti kebutuhan desa.
 
-1. Setup proyek, autentikasi, dan layout dashboard
-2. Master wilayah (Dusun, RW, RT) dan data perangkat desa
-3. Data penduduk dan kartu keluarga (termasuk import Excel)
-4. Mutasi penduduk (kelahiran, kematian, datang, pindah)
-5. Surat-menyurat dan penomoran surat
-6. Pelayanan masyarakat, bantuan sosial, inventaris, dan laporan
+## Keamanan dan data
 
-## Keamanan data
+- Data kependudukan bersifat sensitif. Sebelum mengelola data nyata, implementasikan dan uji otorisasi berbasis role serta batasi akses sesuai tugas pengguna.
+- Jangan gunakan akun seeder, `APP_DEBUG=true`, atau konfigurasi kredensial lokal di server yang dapat diakses publik.
+- Jangan commit `.env`, data penduduk asli, kredensial, atau file backup basis data.
+- Gunakan kata sandi basis data yang kuat dan siapkan backup berkala sebelum aplikasi dipakai untuk operasional.
 
-- Data penduduk bersifat sensitif. Akses dibatasi berdasarkan role dan jabatan.
-- Registrasi publik dinonaktifkan. Akun hanya dibuat oleh administrator.
-- Jangan commit `.env`, data penduduk asli, atau file backup database ke repository.
+## Kesimpulan
+
+Fondasi teknis proyek adalah Laravel 13 dan PHP 8.3+, dengan Livewire 4, Fortify, Flux UI, Tailwind CSS 4, dan Vite Plus. MySQL sudah dipilih dalam `.env.example`, sehingga MySQL/MariaDB melalui Laragon cocok untuk pengembangan lokal di Windows. Namun, aplikasi saat ini masih berupa starter administrasi akun; modul administrasi desa dan pengamanan akses berbasis role masih perlu dibangun sebelum aplikasi siap digunakan untuk data operasional.

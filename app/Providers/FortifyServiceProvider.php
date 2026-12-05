@@ -3,10 +3,13 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\User;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
@@ -49,6 +52,35 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureActions(): void
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $identifier = $request->string(Fortify::username())->toString();
+            $isNik = preg_match('/\A[0-9]{16}\z/', $identifier) === 1;
+
+            if ($isNik && ! Schema::hasColumn('users', 'nik')) {
+                return null;
+            }
+
+            $column = $isNik ? 'nik' : 'email';
+            $userQuery = User::query()->where($column, $identifier);
+
+            if (Schema::hasColumn('users', 'is_active')) {
+                $userQuery->where('is_active', true);
+            }
+
+            $user = $userQuery->first();
+            $password = $request->string('password')->toString();
+
+            if (! $user || ! Hash::check($password, $user->password)) {
+                return null;
+            }
+
+            if (config('hashing.rehash_on_login', true) && Hash::needsRehash($user->password)) {
+                $user->forceFill(['password' => $password])->save();
+            }
+
+            return $user;
+        });
     }
 
     /**

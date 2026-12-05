@@ -1,54 +1,67 @@
-<x-layouts::auth :title="__('Log in')">
-    <div class="flex flex-col gap-6">
-        <x-auth-header :title="__('Log in to your account')" :description="__('Enter your email and password below to log in')" />
+<x-layouts::auth title="Masuk">
+    <div class="flex flex-col gap-8">
+        <x-auth-header title="Masuk ke akun Anda" description="Masukkan email atau NIK dan kata sandi untuk melanjutkan." />
 
-        <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
-
-        <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-6">
+        <form
+            x-data="{ submitting: false }"
+            @submit="submitting = true"
+            method="POST"
+            action="{{ route('login.store') }}"
+            class="flex flex-col gap-6"
+        >
             @csrf
 
-            <!-- Email Address -->
-            <flux:input
-                name="email"
-                :label="__('Email address')"
-                :value="old('email')"
-                type="email"
-                required
-                autofocus
-                autocomplete="email"
-                placeholder="email@example.com"
-            />
+            <flux:field>
+                <flux:label>Email atau NIK</flux:label>
+                <flux:input
+                    name="login"
+                    :value="old('login')"
+                    type="text"
+                    required
+                    autofocus
+                    autocomplete="username"
+                    inputmode="text"
+                    placeholder="Masukkan email atau NIK 16 digit"
+                />
+                <flux:error name="login" />
+            </flux:field>
 
-            <!-- Password -->
-            <div class="relative">
+            <flux:field>
+                <div class="flex items-center justify-between gap-4">
+                    <flux:label>Kata sandi</flux:label>
+                    @if (Route::has('password.request'))
+                        <flux:link class="text-sm" :href="route('password.request')">
+                            Lupa kata sandi?
+                        </flux:link>
+                    @endif
+                </div>
                 <flux:input
                     name="password"
-                    :label="__('Password')"
                     type="password"
                     required
                     autocomplete="current-password"
-                    :placeholder="__('Password')"
+                    placeholder="Masukkan kata sandi"
                     viewable
                 />
+                <flux:error name="password" />
+            </flux:field>
 
-                @if (Route::has('password.request'))
-                    <flux:link class="absolute top-0 text-sm end-0" :href="route('password.request')" wire:navigate>
-                        {{ __('Forgot your password?') }}
-                    </flux:link>
-                @endif
-            </div>
+            <flux:checkbox name="remember" label="Ingat saya" :checked="old('remember')" />
 
-            <!-- Remember Me -->
-            <flux:checkbox name="remember" :label="__('Remember me')" :checked="old('remember')" />
-
-            <div class="flex items-center justify-end">
-                <flux:button variant="primary" type="submit" class="w-full" data-test="login-button">
-                    {{ __('Log in') }}
+            <div>
+                <flux:button
+                    variant="primary"
+                    type="submit"
+                    class="w-full"
+                    data-test="login-button"
+                    x-bind:disabled="submitting"
+                >
+                    <span x-show="!submitting">Masuk</span>
+                    <span x-cloak x-show="submitting">Sedang masuk...</span>
                 </flux:button>
             </div>
         </form>
-
     </div>
 </x-layouts::auth>
