@@ -1,9 +1,7 @@
 <?php
 
 use App\Models\User;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Laravel\Fortify\Features;
 
 test('login screen can be rendered', function () {
@@ -42,7 +40,7 @@ test('users can not authenticate with invalid password', function () {
     $this->assertGuest();
 });
 
-test('NIK login safely fails before the nik column exists', function () {
+test('users cannot authenticate with an unknown NIK', function () {
     $response = $this->post(route('login.store'), [
         'login' => '3201234567890123',
         'password' => 'password',
@@ -56,11 +54,7 @@ test('NIK login safely fails before the nik column exists', function () {
 });
 
 test('users can authenticate using their NIK when the column exists', function () {
-    Schema::table('users', function (Blueprint $table): void {
-        $table->string('nik', 16)->nullable();
-    });
-
-    $user = User::factory()->create();
+    $user = User::factory()->withoutEmail()->create();
     DB::table('users')->where('id', $user->id)->update(['nik' => '3201234567890123']);
 
     $response = $this->post(route('login.store'), [
@@ -76,10 +70,6 @@ test('users can authenticate using their NIK when the column exists', function (
 });
 
 test('inactive users cannot authenticate when the active column exists', function () {
-    Schema::table('users', function (Blueprint $table): void {
-        $table->boolean('is_active')->default(true);
-    });
-
     $user = User::factory()->create();
     DB::table('users')->where('id', $user->id)->update(['is_active' => false]);
 

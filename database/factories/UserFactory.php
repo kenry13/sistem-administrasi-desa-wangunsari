@@ -46,6 +46,13 @@ class UserFactory extends Factory
         ]);
     }
 
+    public function withoutEmail(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email' => null,
+        ]);
+    }
+
     /**
      * Indicate that the model has two-factor authentication configured.
      */

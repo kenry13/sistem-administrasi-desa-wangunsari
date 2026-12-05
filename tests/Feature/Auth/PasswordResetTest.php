@@ -25,6 +25,17 @@ test('reset password link can be requested', function () {
     Notification::assertSentTo($user, ResetPassword::class);
 });
 
+test('users without email cannot request an email password reset', function () {
+    Notification::fake();
+
+    User::factory()->withoutEmail()->create();
+
+    $this->post(route('password.request'), ['email' => null])
+        ->assertSessionHasErrors('email');
+
+    Notification::assertNothingSent();
+});
+
 test('reset password screen can be rendered', function () {
     Notification::fake();
 
