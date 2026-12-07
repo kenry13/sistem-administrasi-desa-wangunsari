@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Contracts\Akses\AksesRepositoryInterface;
+use App\Contracts\Pengguna\PenggunaRepositoryInterface;
+use App\Repositories\Akses\EloquentAksesRepository;
+use App\Repositories\Pengguna\EloquentPenggunaRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
@@ -16,7 +20,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(PenggunaRepositoryInterface::class, EloquentPenggunaRepository::class);
+        $this->app->bind(AksesRepositoryInterface::class, EloquentAksesRepository::class);
     }
 
     /**

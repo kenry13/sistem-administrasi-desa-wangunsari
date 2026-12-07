@@ -80,13 +80,13 @@ Route::middleware('auth')->group(function (): void {
             'title' => 'Laporan',
         ])->middleware('permission:laporan.lihat')->name('laporan.index');
 
-        Route::view('pengguna', 'pages.placeholder', [
-            'title' => 'Pengguna',
-        ])->middleware('permission:pengguna.kelola')->name('pengguna.index');
+        Route::livewire('pengguna', 'pages::pengguna.index')
+            ->middleware('permission:pengguna.kelola')
+            ->name('pengguna.index');
 
-        Route::view('pengguna/akses', 'pages.placeholder', [
-            'title' => 'Akses Pengguna',
-        ])->middleware('permission:akses.kelola')->name('akses.index');
+        Route::livewire('pengguna/akses', 'pages::pengguna.akses')
+            ->middleware('permission:akses.kelola')
+            ->name('akses.index');
     });
 });
 
