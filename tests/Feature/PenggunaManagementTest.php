@@ -142,7 +142,8 @@ it('masks NIK in the user table and filters the list on the server', function ()
 
     $response->assertOk()
         ->assertSee('3201••••••••0005', false)
-        ->assertDontSee('3201010101010005', false);
+        ->assertDontSee('3201010101010005', false)
+        ->assertSee('Menampilkan 1 sampai 3 dari 3 hasil');
 
     Livewire::test('pages::pengguna.index')
         ->set('search', 'Siti Aminah')
@@ -179,6 +180,25 @@ it('does not deactivate the last active administrator', function (): void {
         $this->administrator,
         $this->administrator,
     ))->toThrow(AuthorizationException::class);
+});
+
+it('waits for confirmation before deactivating an account', function (): void {
+    $target = User::factory()->create(['name' => 'Akun yang Dinonaktifkan']);
+    $target->assignRole(RoleKode::Penduduk->label());
+
+    $component = Livewire::test('pages::pengguna.index')
+        ->call('requestDeactivation', $target->id)
+        ->assertSet('showDeactivationConfirmation', true)
+        ->assertSee('Nonaktifkan akun?')
+        ->assertSee('Akun yang Dinonaktifkan');
+
+    $this->assertDatabaseHas('users', ['id' => $target->id, 'is_active' => true]);
+
+    $component
+        ->call('confirmDeactivation')
+        ->assertSet('showDeactivationConfirmation', false);
+
+    $this->assertDatabaseHas('users', ['id' => $target->id, 'is_active' => false]);
 });
 
 it('does not allow removing the last active administrator role', function (): void {

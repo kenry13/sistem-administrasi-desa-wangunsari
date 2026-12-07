@@ -31,7 +31,10 @@
                     'surat.proses-desa',
                     'surat.arsip',
                 ])
-                    <flux:sidebar.group heading="Layanan Surat" class="grid">
+                    <flux:sidebar.group
+                        heading="Layanan Surat"
+                        class="mt-4 [&>div:first-child]:px-3 [&>div:first-child]:py-2 [&>div:first-child]:text-xs [&>div:first-child]:font-semibold [&>div:first-child]:uppercase [&>div:first-child]:tracking-wider [&>div:first-child]:text-zinc-500 dark:[&>div:first-child]:text-zinc-400"
+                    >
                         @can('surat.ajukan')
                             <flux:sidebar.item
                                 icon="document-plus"
@@ -83,7 +86,10 @@
                 @endcanany
 
                 @canany(['penduduk.lihat', 'mutasi.lihat'])
-                    <flux:sidebar.group heading="Data Kependudukan" class="grid">
+                    <flux:sidebar.group
+                        heading="Data Kependudukan"
+                        class="mt-4 [&>div:first-child]:px-3 [&>div:first-child]:py-2 [&>div:first-child]:text-xs [&>div:first-child]:font-semibold [&>div:first-child]:uppercase [&>div:first-child]:tracking-wider [&>div:first-child]:text-zinc-500 dark:[&>div:first-child]:text-zinc-400"
+                    >
                         @can('penduduk.lihat')
                             <flux:sidebar.item
                                 icon="users"
@@ -121,7 +127,10 @@
                 @endcanany
 
                 @canany(['pegawai.kelola', 'wilayah.kelola', 'pengaturan.kelola', 'laporan.lihat'])
-                    <flux:sidebar.group heading="Administrasi" class="grid">
+                    <flux:sidebar.group
+                        heading="Administrasi"
+                        class="mt-4 [&>div:first-child]:px-3 [&>div:first-child]:py-2 [&>div:first-child]:text-xs [&>div:first-child]:font-semibold [&>div:first-child]:uppercase [&>div:first-child]:tracking-wider [&>div:first-child]:text-zinc-500 dark:[&>div:first-child]:text-zinc-400"
+                    >
                         @can('pegawai.kelola')
                             <flux:sidebar.item
                                 icon="briefcase"
@@ -173,7 +182,10 @@
                 @endcanany
 
                 @canany(['pengguna.kelola', 'akses.kelola'])
-                    <flux:sidebar.group heading="Peralatan" class="grid">
+                    <flux:sidebar.group
+                        heading="Peralatan"
+                        class="mt-4 [&>div:first-child]:px-3 [&>div:first-child]:py-2 [&>div:first-child]:text-xs [&>div:first-child]:font-semibold [&>div:first-child]:uppercase [&>div:first-child]:tracking-wider [&>div:first-child]:text-zinc-500 dark:[&>div:first-child]:text-zinc-400"
+                    >
                         @can('pengguna.kelola')
                             <flux:sidebar.item
                                 icon="user-group"

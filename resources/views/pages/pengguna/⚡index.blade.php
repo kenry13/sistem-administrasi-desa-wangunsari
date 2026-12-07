@@ -42,9 +42,15 @@ new #[Title('Pengguna')] class extends Component {
 
     public ?string $temporaryPassword = null;
 
+    public ?int $deactivationUserId = null;
+
+    public ?string $deactivationUserName = null;
+
     public bool $showForm = false;
 
     public bool $showTemporaryPassword = false;
+
+    public bool $showDeactivationConfirmation = false;
 
     private PenggunaRepositoryInterface $pengguna;
 
@@ -224,6 +230,39 @@ new #[Title('Pengguna')] class extends Component {
         unset($this->users);
     }
 
+    public function requestDeactivation(int $userId): void
+    {
+        $target = $this->pengguna->findUser($userId);
+        $this->authorize('toggleActive', $target);
+        abort_unless($target->is_active, 404);
+
+        $this->deactivationUserId = $target->getKey();
+        $this->deactivationUserName = $target->name;
+        $this->showDeactivationConfirmation = true;
+    }
+
+    public function confirmDeactivation(NonaktifkanPengguna $nonaktifkanPengguna): void
+    {
+        abort_unless($this->deactivationUserId !== null, 404);
+
+        $target = $this->pengguna->findUser($this->deactivationUserId);
+        $this->authorize('toggleActive', $target);
+        abort_unless($target->is_active, 404);
+
+        $nonaktifkanPengguna->handle($this->actor(), $target);
+        $this->clearDeactivationConfirmation();
+        Flux::toast(variant: 'success', text: 'Akun pengguna dinonaktifkan.');
+
+        unset($this->users);
+    }
+
+    public function clearDeactivationConfirmation(): void
+    {
+        $this->deactivationUserId = null;
+        $this->deactivationUserName = null;
+        $this->showDeactivationConfirmation = false;
+    }
+
     public function resetPassword(int $userId, ResetKataSandi $resetKataSandi): void
     {
         $target = $this->pengguna->findUser($userId);
@@ -312,20 +351,28 @@ new #[Title('Pengguna')] class extends Component {
                 </div>
             </div>
         @else
-            <flux:table :paginate="$users" container:class="max-h-[70vh]">
+            <flux:table
+                :paginate="$users"
+                container:class="max-h-[70vh] min-w-0 overflow-x-auto"
+                pagination:class="mt-3 px-4 pb-4"
+            >
                 <flux:table.columns>
-                    <flux:table.column>Nama</flux:table.column>
-                    <flux:table.column>Email / NIK</flux:table.column>
-                    <flux:table.column>Role</flux:table.column>
-                    <flux:table.column>Status</flux:table.column>
-                    <flux:table.column align="end">Tindakan</flux:table.column>
+                    <flux:table.column class="min-w-40 px-4 py-3 first:ps-4 last:pe-4">Nama</flux:table.column>
+                    <flux:table.column class="min-w-52 px-4 py-3 first:ps-4 last:pe-4">Email / NIK</flux:table.column>
+                    <flux:table.column class="min-w-40 px-4 py-3 first:ps-4 last:pe-4">Role</flux:table.column>
+                    <flux:table.column class="min-w-28 px-4 py-3 first:ps-4 last:pe-4">Status</flux:table.column>
+                    <flux:table.column align="end" class="min-w-20 px-4 py-3 first:ps-4 last:pe-4">
+                        Tindakan
+                    </flux:table.column>
                 </flux:table.columns>
 
                 <flux:table.rows>
                     @foreach ($users as $user)
                         <flux:table.row :key="$user->id">
-                            <flux:table.cell variant="strong">{{ $user->name }}</flux:table.cell>
-                            <flux:table.cell>
+                            <flux:table.cell variant="strong" class="px-4 py-4 first:ps-4 last:pe-4">
+                                {{ $user->name }}
+                            </flux:table.cell>
+                            <flux:table.cell class="px-4 py-4 first:ps-4 last:pe-4">
                                 <div class="grid gap-1">
                                     <span>{{ $user->email ?? 'Tanpa email' }}</span>
                                     <span class="text-xs text-zinc-500 dark:text-zinc-400">
@@ -333,41 +380,59 @@ new #[Title('Pengguna')] class extends Component {
                                     </span>
                                 </div>
                             </flux:table.cell>
-                            <flux:table.cell>
+                            <flux:table.cell class="px-4 py-4 first:ps-4 last:pe-4">
                                 <div class="flex max-w-64 flex-wrap gap-1">
                                     @foreach ($user->roles as $role)
                                         <flux:badge size="sm" color="zinc">{{ $role->name }}</flux:badge>
                                     @endforeach
                                 </div>
                             </flux:table.cell>
-                            <flux:table.cell>
+                            <flux:table.cell class="px-4 py-4 first:ps-4 last:pe-4">
                                 <flux:badge :color="$user->is_active ? 'green' : 'red'" size="sm">
                                     {{ $user->is_active ? 'Aktif' : 'Nonaktif' }}
                                 </flux:badge>
                             </flux:table.cell>
-                            <flux:table.cell align="end">
-                                <div class="flex justify-end gap-2">
-                                    <flux:button size="sm" variant="ghost" icon="pencil-square" wire:click="editUser({{ $user->id }})">
-                                        Ubah
-                                    </flux:button>
+                            <flux:table.cell align="end" class="px-4 py-4 first:ps-4 last:pe-4">
+                                <flux:dropdown position="bottom" align="end">
                                     <flux:button
                                         size="sm"
                                         variant="ghost"
-                                        icon="key"
-                                        wire:click="resetPassword({{ $user->id }})"
-                                    >
-                                        Reset sandi
-                                    </flux:button>
-                                    <flux:button
-                                        size="sm"
-                                        variant="ghost"
-                                        :icon="$user->is_active ? 'no-symbol' : 'check-circle'"
-                                        wire:click="toggleActive({{ $user->id }})"
-                                        wire:confirm="{{ $user->is_active ? 'Nonaktifkan akun ini?' : 'Aktifkan akun ini?' }}"
-                                    >
-                                        {{ $user->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                                    </flux:button>
-                                </div>
+                                        icon="ellipsis-vertical"
+                                        aria-label="Tindakan untuk {{ $user->name }}"
+                                        class="min-h-11 min-w-11"
+                                    />
+
+                                    <flux:menu>
+                                        <flux:menu.item
+                                            icon="pencil-square"
+                                            wire:click="editUser({{ $user->id }})"
+                                        >
+                                            Ubah
+                                        </flux:menu.item>
+                                        <flux:menu.item
+                                            icon="key"
+                                            wire:click="resetPassword({{ $user->id }})"
+                                        >
+                                            Reset kata sandi
+                                        </flux:menu.item>
+                                        @if ($user->is_active)
+                                            <flux:menu.item
+                                                variant="danger"
+                                                icon="no-symbol"
+                                                wire:click="requestDeactivation({{ $user->id }})"
+                                            >
+                                                Nonaktifkan
+                                            </flux:menu.item>
+                                        @else
+                                            <flux:menu.item
+                                                icon="check-circle"
+                                                wire:click="toggleActive({{ $user->id }})"
+                                            >
+                                                Aktifkan
+                                            </flux:menu.item>
+                                        @endif
+                                    </flux:menu>
+                                </flux:dropdown>
                             </flux:table.cell>
                         </flux:table.row>
                     @endforeach
@@ -507,6 +572,37 @@ new #[Title('Pengguna')] class extends Component {
                 <flux:modal.close>
                     <flux:button variant="primary" type="button">Selesai</flux:button>
                 </flux:modal.close>
+            </div>
+        </div>
+    </flux:modal>
+
+    <flux:modal
+        name="nonaktifkan-pengguna"
+        wire:model.self="showDeactivationConfirmation"
+        @close="clearDeactivationConfirmation"
+        class="max-w-lg"
+    >
+        <div class="space-y-5">
+            <div class="space-y-2">
+                <flux:heading size="lg">Nonaktifkan akun?</flux:heading>
+                <flux:text>
+                    Akun {{ $deactivationUserName ?? 'pengguna ini' }} tidak dapat digunakan untuk masuk sampai diaktifkan kembali.
+                </flux:text>
+            </div>
+
+            <div class="flex justify-end gap-3">
+                <flux:modal.close>
+                    <flux:button type="button" variant="ghost">Batal</flux:button>
+                </flux:modal.close>
+                <flux:button
+                    variant="danger"
+                    wire:click="confirmDeactivation"
+                    wire:loading.attr="disabled"
+                    wire:target="confirmDeactivation"
+                >
+                    <span wire:loading.remove wire:target="confirmDeactivation">Nonaktifkan</span>
+                    <span wire:loading wire:target="confirmDeactivation">Memproses...</span>
+                </flux:button>
             </div>
         </div>
     </flux:modal>

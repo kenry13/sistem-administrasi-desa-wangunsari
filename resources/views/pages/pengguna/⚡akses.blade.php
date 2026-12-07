@@ -206,7 +206,7 @@ new #[Title('Akses Pengguna')] class extends Component {
         <flux:text>Atur izin berdasarkan role. Perubahan izin langsung berlaku setelah disimpan.</flux:text>
     </header>
 
-    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <flux:card class="min-w-0 space-y-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div class="max-w-sm">
@@ -222,10 +222,17 @@ new #[Title('Akses Pengguna')] class extends Component {
             <div class="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
                 <flux:table>
                     <flux:table.columns>
-                        <flux:table.column sticky>Permission</flux:table.column>
+                        <flux:table.column
+                            sticky
+                            class="min-w-[14rem] bg-zinc-50 px-4 py-3 first:ps-4 dark:bg-zinc-900"
+                        >
+                            Permission
+                        </flux:table.column>
                         @foreach ($roleOptions as $role)
-                            <flux:table.column align="center">
-                                <span class="block min-w-24 whitespace-normal text-center">{{ $role->label() }}</span>
+                            <flux:table.column align="center" class="min-w-[10rem] px-4 py-3 whitespace-nowrap">
+                                <span class="block min-w-[10rem] whitespace-nowrap text-center">
+                                    {{ $role->label() }}
+                                </span>
                             </flux:table.column>
                         @endforeach
                     </flux:table.columns>
@@ -233,14 +240,20 @@ new #[Title('Akses Pengguna')] class extends Component {
                     <flux:table.rows>
                         @foreach ($permissionGroups as $module => $permissions)
                             <flux:table.row wire:key="permission-module-{{ $module }}">
-                                <flux:table.cell colspan="6" class="bg-zinc-50 font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                            <flux:table.cell
+                                colspan="6"
+                                class="bg-zinc-50 px-4 py-3 font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                            >
                                     {{ $this->moduleLabel($module) }}
                                 </flux:table.cell>
                             </flux:table.row>
 
                             @foreach ($permissions as $permission)
                                 <flux:table.row wire:key="permission-{{ $permission->id }}">
-                                    <flux:table.cell sticky>
+                                    <flux:table.cell
+                                        sticky
+                                        class="min-w-[14rem] bg-white px-4 py-3 first:ps-4 dark:bg-zinc-900"
+                                    >
                                         <div class="grid gap-0.5">
                                             <span class="font-medium">{{ $this->permissionLabel($permission) }}</span>
                                             <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $permission->name }}</span>
@@ -251,33 +264,40 @@ new #[Title('Akses Pengguna')] class extends Component {
                                         @php($role = $matrix['roles']->get($roleOption->label()))
                                         @php($locked = $role instanceof \Spatie\Permission\Models\Role && $this->isLocked($role, $permission))
                                         @php($granted = $role instanceof \Spatie\Permission\Models\Role && $role->hasPermissionTo($permission->name, 'web'))
-                                        <flux:table.cell align="center">
+                                        <flux:table.cell
+                                            align="center"
+                                            class="min-w-[10rem] px-4 py-3 text-center"
+                                        >
                                             @if ($role instanceof \Spatie\Permission\Models\Role)
-                                                <button
-                                                    type="button"
-                                                    role="switch"
-                                                    aria-label="{{ $roleOption->label() }}: {{ $permission->name }}"
-                                                    aria-checked="{{ $granted ? 'true' : 'false' }}"
-                                                    @disabled($locked)
-                                                    @class([
-                                                        'relative inline-flex h-6 w-11 items-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600',
-                                                        'bg-emerald-600' => $granted && ! $locked,
-                                                        'bg-zinc-300 dark:bg-zinc-600' => ! $granted || $locked,
-                                                        'cursor-not-allowed opacity-60' => $locked,
-                                                    ])
-                                                    wire:click="togglePermission(@js($roleOption->label()), @js($permission->name))"
-                                                >
-                                                    <span
+                                                <div class="flex min-h-10 flex-col items-center justify-center">
+                                                    <button
+                                                        type="button"
+                                                        role="switch"
+                                                        aria-label="{{ $roleOption->label() }}: {{ $permission->name }}"
+                                                        aria-checked="{{ $granted ? 'true' : 'false' }}"
+                                                        @disabled($locked)
                                                         @class([
-                                                            'inline-block size-4 rounded-full bg-white shadow transition',
-                                                            'translate-x-6' => $granted,
-                                                            'translate-x-1' => ! $granted,
+                                                            'relative inline-flex h-6 w-11 items-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600',
+                                                            'bg-emerald-600' => $granted && ! $locked,
+                                                            'bg-zinc-300 dark:bg-zinc-600' => ! $granted || $locked,
+                                                            'cursor-not-allowed opacity-60' => $locked,
                                                         ])
-                                                    ></span>
-                                                </button>
-                                                @if ($locked)
-                                                    <span class="mt-1 block text-xs text-zinc-500 dark:text-zinc-400">Terkunci</span>
-                                                @endif
+                                                        wire:click="togglePermission(@js($roleOption->label()), @js($permission->name))"
+                                                    >
+                                                        <span
+                                                            @class([
+                                                                'inline-block size-4 rounded-full bg-white shadow transition',
+                                                                'translate-x-6' => $granted,
+                                                                'translate-x-1' => ! $granted,
+                                                            ])
+                                                        ></span>
+                                                    </button>
+                                                    @if ($locked)
+                                                        <span class="mt-1 block text-xs text-zinc-500 dark:text-zinc-400">
+                                                            Terkunci
+                                                        </span>
+                                                    @endif
+                                                </div>
                                             @endif
                                         </flux:table.cell>
                                     @endforeach

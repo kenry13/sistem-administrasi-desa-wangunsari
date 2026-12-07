@@ -2,5 +2,11 @@
     "Toggle password visibility": "Tampilkan atau sembunyikan kata sandi",
     "The provided two factor authentication code was invalid.": "Kode autentikasi dua langkah yang dimasukkan tidak valid.",
     "The provided two factor recovery code was invalid.": "Kode pemulihan yang dimasukkan tidak valid.",
-    "The provided password was incorrect.": "Kata sandi yang dimasukkan salah."
+    "The provided password was incorrect.": "Kata sandi yang dimasukkan salah.",
+    "Showing": "Menampilkan",
+    "to": "sampai",
+    "of": "dari",
+    "results": "hasil",
+    "pagination.previous": "Sebelumnya",
+    "pagination.next": "Berikutnya"
 }
