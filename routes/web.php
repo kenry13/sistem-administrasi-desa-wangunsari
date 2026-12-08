@@ -52,17 +52,21 @@ Route::middleware('auth')->group(function (): void {
             'title' => 'Arsip Surat',
         ])->middleware('permission:surat.arsip')->name('surat.arsip');
 
-        Route::view('penduduk', 'pages.placeholder', [
-            'title' => 'Penduduk',
-        ])->middleware('permission:penduduk.lihat')->name('penduduk.index');
+        Route::livewire('penduduk', 'pages::penduduk.index')
+            ->middleware('permission:penduduk.lihat')
+            ->name('penduduk.index');
 
-        Route::view('penduduk/masuk', 'pages.placeholder', [
-            'title' => 'Penduduk Masuk',
-        ])->middleware('permission:mutasi.lihat')->name('mutasi.masuk');
+        Route::livewire('penduduk/masuk', 'pages::mutasi.masuk')
+            ->middleware('permission:mutasi.lihat')
+            ->name('mutasi.masuk');
 
-        Route::view('penduduk/keluar', 'pages.placeholder', [
-            'title' => 'Penduduk Keluar',
-        ])->middleware('permission:mutasi.lihat')->name('mutasi.keluar');
+        Route::livewire('penduduk/keluar', 'pages::mutasi.keluar')
+            ->middleware('permission:mutasi.lihat')
+            ->name('mutasi.keluar');
+
+        Route::livewire('penduduk/{penduduk}', 'pages::penduduk.show')
+            ->middleware('permission:penduduk.lihat')
+            ->name('penduduk.show');
 
         Route::livewire('pegawai', 'pages::pegawai.index')
             ->middleware('permission:pegawai.kelola')

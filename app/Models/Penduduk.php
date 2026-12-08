@@ -120,4 +120,14 @@ final class Penduduk extends Model
     {
         return $this->hasMany(Surat::class, 'untuk_penduduk_id');
     }
+
+    /** @return HasMany<Penduduk, $this> */
+    public function keluarga(): HasMany
+    {
+        return $this->hasMany(self::class, 'no_kk', 'no_kk')
+            ->whereNotNull('penduduks.no_kk')
+            ->whereKeyNot($this->getKey())
+            ->orderBy('hub_dgn_kk_urutan')
+            ->orderBy('id');
+    }
 }
