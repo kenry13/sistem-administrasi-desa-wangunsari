@@ -404,7 +404,7 @@ new #[Title('Kepegawaian')] class extends Component {
         <flux:callout variant="warning" icon="information-circle">{{ $accountNote }}</flux:callout>
     @endif
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid gap-6">
         <x-table-card :paginator="$pegawaiRows">
             <x-slot:header>
                 <div class="space-y-4">

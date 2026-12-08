@@ -15,7 +15,7 @@
         @endif
     @endisset
 
-    <div class="min-w-0 overflow-x-auto [&_th]:px-4 [&_th]:py-3 [&_td]:px-4 [&_td]:py-3">
+    <div class="min-w-0 overflow-x-auto [&_th]:px-4 [&_th]:py-3 [&_td]:px-4 [&_td]:py-3 [&_th:first-child]:!ps-4 [&_td:first-child]:!ps-4 [&_th:last-child]:!pe-4 [&_td:last-child]:!pe-4">
         {{ $slot }}
     </div>
 

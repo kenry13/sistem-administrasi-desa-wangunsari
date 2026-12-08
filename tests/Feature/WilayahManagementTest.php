@@ -50,6 +50,19 @@ it('forbids users without wilayah permission and renders the managed region list
         ->toContain('RW 56 0 0');
 });
 
+it('renders table edge padding and stacks the region panels below xl', function (): void {
+    $administrator = User::factory()->create();
+    $administrator->assignRole(RoleKode::Administrator->label());
+    $this->actingAs($administrator);
+
+    Livewire::test('pages::wilayah.index')
+        ->assertSee('[&_th:first-child]:!ps-4', false)
+        ->assertSee('[&_td:first-child]:!ps-4', false)
+        ->assertSee('[&_th:last-child]:!pe-4', false)
+        ->assertSee('[&_td:last-child]:!pe-4', false)
+        ->assertSee('xl:grid-cols-2', false);
+});
+
 it('enforces unique RW numbers and RT numbers within their RW', function (): void {
     $administrator = User::factory()->create();
     $administrator->assignRole(RoleKode::Administrator->label());

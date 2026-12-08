@@ -562,7 +562,7 @@ new #[Title('Wilayah')] class extends Component {
         </flux:button>
     </header>
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid gap-6 xl:grid-cols-2">
         <x-table-card :paginator="$rwRows">
             <x-slot:header>
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

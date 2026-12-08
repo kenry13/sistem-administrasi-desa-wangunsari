@@ -31,6 +31,19 @@ it('forbids users without pegawai permission and warns when no active Kepala Des
         ->assertSee('Belum ada Kepala Desa aktif');
 });
 
+it('renders table edge padding and keeps the employee panels full width', function (): void {
+    $administrator = User::factory()->create();
+    $administrator->assignRole(RoleKode::Administrator->label());
+    $this->actingAs($administrator);
+
+    Livewire::test('pages::pegawai.index')
+        ->assertSee('[&_th:first-child]:!ps-4', false)
+        ->assertSee('[&_td:first-child]:!ps-4', false)
+        ->assertSee('[&_th:last-child]:!pe-4', false)
+        ->assertSee('[&_td:last-child]:!pe-4', false)
+        ->assertDontSee('lg:grid-cols-2', false);
+});
+
 it('keeps only one jabatan marked as Kepala Desa and warns about multiple active occupants', function (): void {
     $administrator = User::factory()->create();
     $administrator->assignRole(RoleKode::Administrator->label());
