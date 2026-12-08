@@ -5,10 +5,15 @@ declare(strict_types=1);
 use App\Actions\Penduduk\BuatPenduduk;
 use App\Actions\Penduduk\CatatAksesNikPenduduk;
 use App\Actions\Penduduk\HapusPenduduk;
+use App\Actions\Penduduk\BatalImporPenduduk;
+use App\Actions\Penduduk\KonfirmasiImporPenduduk;
+use App\Actions\Penduduk\LihatLaporanImporPenduduk;
+use App\Actions\Penduduk\PratinjauImporPenduduk;
 use App\Actions\Penduduk\UbahPenduduk;
 use App\Enums\JenisKelamin;
 use App\Enums\StatusPenduduk;
 use App\Livewire\Forms\Penduduk\PendudukForm;
+use App\Livewire\Forms\Penduduk\ImporPendudukForm;
 use App\Models\Penduduk;
 use App\Models\User;
 use App\Queries\Penduduk\DaftarPendudukQuery;
@@ -18,16 +23,21 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 new #[Title('Penduduk')] class extends Component
 {
     use WithPagination;
+    use WithFileUploads;
 
     public PendudukForm $form;
+
+    public ImporPendudukForm $importForm;
 
     public string $search = '';
 
@@ -48,6 +58,18 @@ new #[Title('Penduduk')] class extends Component
     public bool $showForm = false;
 
     public bool $showDeleteConfirmation = false;
+
+    public bool $showImportModal = false;
+
+    public ?string $importToken = null;
+
+    /** @var array<string, mixed>|null */
+    public ?array $importPreview = null;
+
+    /** @var array<string, mixed>|null */
+    public ?array $importReport = null;
+
+    public bool $importQueued = false;
 
     private DaftarPendudukQuery $daftarPenduduk;
 
@@ -261,6 +283,96 @@ new #[Title('Penduduk')] class extends Component
         $this->showDeleteConfirmation = false;
     }
 
+    public function openImport(): void
+    {
+        $this->authorize('create', Penduduk::class);
+        $this->resetImport();
+        $this->showImportModal = true;
+    }
+
+    public function previewImport(PratinjauImporPenduduk $pratinjau): void
+    {
+        $this->authorize('create', Penduduk::class);
+        $data = $this->importForm->validate();
+        $file = $data['file'] ?? null;
+        abort_unless($file instanceof TemporaryUploadedFile, 422);
+
+        $this->importPreview = $pratinjau->handle($this->actor(), $file, $data['mode']);
+        $this->importToken = $this->importPreview['token'];
+        $this->importReport = null;
+    }
+
+    public function confirmImport(KonfirmasiImporPenduduk $konfirmasi, bool $confirmUpdate = false): void
+    {
+        $this->authorize('create', Penduduk::class);
+        abort_unless($this->importToken !== null, 404);
+
+        if ($this->importForm->mode === 'update' && ! $confirmUpdate) {
+            $this->addError('importForm.mode', 'Konfirmasi pembaruan melalui dialog sebelum melanjutkan.');
+
+            return;
+        }
+
+        $result = $konfirmasi->handle(
+            $this->actor(),
+            $this->importToken,
+            $confirmUpdate,
+        );
+
+        $this->importQueued = $result['queued'];
+        $this->importReport = $result['report'];
+
+        if ($this->importQueued) {
+            Flux::toast(variant: 'success', text: 'Impor dijadwalkan. Laporan akan diperbarui setelah proses selesai.');
+
+            return;
+        }
+
+        Flux::toast(variant: 'success', text: 'Impor penduduk selesai diproses.');
+        unset($this->penduduks);
+    }
+
+    public function refreshImportReport(LihatLaporanImporPenduduk $lihatLaporan): void
+    {
+        if (! $this->importQueued || $this->importToken === null) {
+            return;
+        }
+
+        $result = $lihatLaporan->handle($this->actor(), $this->importToken);
+
+        if (in_array($result['state'], ['completed', 'failed', 'cancelled'], true)) {
+            $this->importQueued = false;
+            $this->importReport = $result['report'];
+
+            if ($result['state'] === 'completed') {
+                unset($this->penduduks);
+            }
+        }
+    }
+
+    public function cancelImport(BatalImporPenduduk $batal): void
+    {
+        $this->authorize('create', Penduduk::class);
+
+        if ($this->importToken !== null) {
+            $batal->handle($this->actor(), $this->importToken);
+        }
+
+        $this->resetImport();
+        $this->showImportModal = false;
+    }
+
+    public function resetImport(): void
+    {
+        $this->resetValidation('importForm');
+        $this->importForm->reset();
+        $this->importForm->mode = 'skip';
+        $this->importToken = null;
+        $this->importPreview = null;
+        $this->importReport = null;
+        $this->importQueued = false;
+    }
+
     public function render(): View
     {
         return $this->view([
@@ -309,11 +421,33 @@ new #[Title('Penduduk')] class extends Component
                 <flux:text>Kelola biodata, alamat, dan status kependudukan.</flux:text>
             </div>
 
-            @can('create', App\Models\Penduduk::class)
-                <flux:button variant="primary" icon="plus" wire:click="openCreate">
-                    Tambah Penduduk
-                </flux:button>
-            @endcan
+            <div class="flex flex-wrap gap-2">
+                @can('viewAny', App\Models\Penduduk::class)
+                    <form method="POST" action="{{ route('penduduk.export') }}">
+                        @csrf
+                        <input type="hidden" name="search" value="{{ $search }}">
+                        <input type="hidden" name="rwId" value="{{ $rwFilter }}">
+                        <input type="hidden" name="rtId" value="{{ $rtFilter }}">
+                        <input type="hidden" name="status" value="{{ $statusFilter }}">
+                        <input type="hidden" name="jenisKelamin" value="{{ $jenisKelaminFilter }}">
+                        <flux:button type="submit" icon="arrow-down-tray" variant="filled">
+                            Ekspor
+                        </flux:button>
+                    </form>
+                @endcan
+
+                @can('create', App\Models\Penduduk::class)
+                    <flux:button :href="route('penduduk.import.template')" icon="document-arrow-down" variant="filled">
+                        Unduh template
+                    </flux:button>
+                    <flux:button icon="arrow-up-tray" variant="filled" wire:click="openImport">
+                        Impor
+                    </flux:button>
+                    <flux:button variant="primary" icon="plus" wire:click="openCreate">
+                        Tambah Penduduk
+                    </flux:button>
+                @endcan
+            </div>
         </header>
 
         <flux:card class="space-y-4">
@@ -442,6 +576,163 @@ new #[Title('Penduduk')] class extends Component
             @endif
         </x-table-card>
     </section>
+
+    <flux:modal name="penduduk-import" wire:model.self="showImportModal" class="max-h-[90vh] max-w-5xl overflow-y-auto">
+        <div class="space-y-6">
+            <div class="space-y-1">
+                <flux:heading level="2">Impor data penduduk</flux:heading>
+                <flux:text>Unggah .xlsx atau .csv maksimal 2 MB. Pratinjau akan memeriksa setiap baris sebelum data disimpan.</flux:text>
+            </div>
+
+            @if ($importQueued)
+                <div wire:poll.5s="refreshImportReport" class="space-y-3">
+                    <flux:callout variant="secondary">
+                        Impor sedang diproses di antrean. Jangan tutup halaman ini sampai laporan selesai dimuat.
+                    </flux:callout>
+                    <flux:skeleton class="h-10 w-full" />
+                </div>
+            @elseif ($importReport === null)
+                @if ($importPreview === null)
+                    <div class="space-y-4">
+                        <flux:field>
+                            <flux:label for="penduduk-import-file">Berkas Excel atau CSV</flux:label>
+                            <input
+                                id="penduduk-import-file"
+                                type="file"
+                                accept=".xlsx,.csv"
+                                wire:model="importForm.file"
+                                class="block min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 file:me-3 file:rounded-md file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-medium file:text-emerald-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:file:bg-emerald-950 dark:file:text-emerald-200"
+                            />
+                            <flux:error name="importForm.file" />
+                        </flux:field>
+
+                        <flux:select wire:model="importForm.mode" label="Jika NIK sudah terdaftar">
+                            <flux:select.option value="skip">Lewati baris yang sudah ada</flux:select.option>
+                            <flux:select.option value="update">Perbarui data yang sudah ada</flux:select.option>
+                        </flux:select>
+
+                        @error('importForm.mode')
+                            <flux:callout variant="danger">{{ $message }}</flux:callout>
+                        @enderror
+
+                        <div wire:loading wire:target="importForm.file" role="status">
+                            <flux:text>Mengunggah berkas secara aman...</flux:text>
+                        </div>
+
+                        <div class="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+                            <flux:modal.close>
+                                <flux:button type="button" variant="ghost" wire:click="cancelImport">Batal</flux:button>
+                            </flux:modal.close>
+                            <flux:button
+                                variant="primary"
+                                wire:click="previewImport"
+                                wire:loading.attr="disabled"
+                                wire:target="previewImport,importForm.file"
+                            >
+                                Pratinjau
+                            </flux:button>
+                        </div>
+                    </div>
+                @else
+                    <div class="space-y-4">
+                        <flux:callout variant="secondary">
+                            Pratinjau tidak menyimpan perubahan. NIK ditampilkan tersamar. Baris yang ditolak akan dilewati.
+                        </flux:callout>
+
+                        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                            <flux:card><flux:text>Valid</flux:text><flux:heading>{{ $importPreview['counts']['valid'] }}</flux:heading></flux:card>
+                            <flux:card><flux:text>Dibuat</flux:text><flux:heading>{{ $importPreview['counts']['create'] }}</flux:heading></flux:card>
+                            <flux:card><flux:text>Diperbarui</flux:text><flux:heading>{{ $importPreview['counts']['update'] }}</flux:heading></flux:card>
+                            <flux:card><flux:text>Dilewati</flux:text><flux:heading>{{ $importPreview['counts']['skip'] }}</flux:heading></flux:card>
+                            <flux:card><flux:text>Ditolak</flux:text><flux:heading>{{ $importPreview['counts']['rejected'] }}</flux:heading></flux:card>
+                        </div>
+
+                        @if ($importPreview['errors'] !== [])
+                            <div class="max-h-64 overflow-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
+                                <table class="w-full min-w-[36rem] text-left text-sm">
+                                    <thead class="bg-zinc-50 dark:bg-zinc-800">
+                                        <tr>
+                                            <th class="px-4 py-3">Baris</th>
+                                            <th class="px-4 py-3">NIK</th>
+                                            <th class="px-4 py-3">Kolom</th>
+                                            <th class="px-4 py-3">Kesalahan</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($importPreview['errors'] as $index => $error)
+                                            <tr wire:key="import-error-{{ $index }}" class="border-t border-zinc-200 dark:border-zinc-700">
+                                                <td class="px-4 py-3">{{ $error['row'] }}</td>
+                                                <td class="px-4 py-3 font-mono">{{ $error['nik'] }}</td>
+                                                <td class="px-4 py-3">{{ $error['column'] }}</td>
+                                                <td class="px-4 py-3">{{ $error['message'] }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+
+                        @if ($importForm->mode === 'update')
+                            <flux:callout variant="warning">
+                                Baris dengan NIK terdaftar akan diperbarui. Konfirmasi secara eksplisit sebelum melanjutkan.
+                            </flux:callout>
+                        @endif
+
+                        @error('importForm.file')
+                            <flux:callout variant="danger">{{ $message }}</flux:callout>
+                        @enderror
+
+                        <div class="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+                            <flux:button variant="ghost" wire:click="cancelImport">Batal</flux:button>
+                            @if ($importForm->mode === 'update')
+                                <flux:button
+                                    variant="primary"
+                                    wire:click="confirmImport(true)"
+                                    wire:confirm="Baris valid dengan NIK terdaftar akan diperbarui. Lanjutkan?"
+                                    wire:loading.attr="disabled"
+                                    :disabled="! $importPreview['canImport']"
+                                >
+                                    Ya, perbarui baris valid
+                                </flux:button>
+                            @else
+                                <flux:button
+                                    variant="primary"
+                                    wire:click="confirmImport"
+                                    wire:loading.attr="disabled"
+                                    :disabled="! $importPreview['canImport']"
+                                >
+                                    Impor baris valid
+                                </flux:button>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+            @else
+                <div class="space-y-4">
+                    @if (isset($importReport['message']))
+                        <flux:callout variant="danger">{{ $importReport['message'] }}</flux:callout>
+                    @else
+                        <flux:callout variant="success">Impor selesai.</flux:callout>
+                        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            <flux:card><flux:text>Dibuat</flux:text><flux:heading>{{ $importReport['created'] }}</flux:heading></flux:card>
+                            <flux:card><flux:text>Diperbarui</flux:text><flux:heading>{{ $importReport['updated'] }}</flux:heading></flux:card>
+                            <flux:card><flux:text>Dilewati</flux:text><flux:heading>{{ $importReport['skipped'] }}</flux:heading></flux:card>
+                            <flux:card><flux:text>Gagal</flux:text><flux:heading>{{ $importReport['failed'] }}</flux:heading></flux:card>
+                        </div>
+                        @if ($importReport['errors'] !== [])
+                            <flux:button :href="route('penduduk.import.errors', $importToken)" icon="arrow-down-tray" variant="filled">
+                                Unduh file kesalahan
+                            </flux:button>
+                        @endif
+                    @endif
+
+                    <div class="flex justify-end">
+                        <flux:button variant="primary" wire:click="$set('showImportModal', false)">Tutup</flux:button>
+                    </div>
+                </div>
+            @endif
+        </div>
+    </flux:modal>
 
     <flux:modal name="penduduk-form" wire:model.self="showForm" class="max-h-[90vh] max-w-5xl overflow-y-auto">
         <form wire:submit="save" class="space-y-6">

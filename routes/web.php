@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PendudukSpreadsheetController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -63,6 +64,18 @@ Route::middleware('auth')->group(function (): void {
         Route::livewire('penduduk/keluar', 'pages::mutasi.keluar')
             ->middleware('permission:mutasi.lihat')
             ->name('mutasi.keluar');
+
+        Route::get('penduduk/impor/template', [PendudukSpreadsheetController::class, 'template'])
+            ->middleware('permission:penduduk.kelola')
+            ->name('penduduk.import.template');
+
+        Route::get('penduduk/impor/{token}/kesalahan', [PendudukSpreadsheetController::class, 'errors'])
+            ->middleware('permission:penduduk.kelola')
+            ->name('penduduk.import.errors');
+
+        Route::post('penduduk/ekspor', [PendudukSpreadsheetController::class, 'export'])
+            ->middleware('permission:penduduk.lihat')
+            ->name('penduduk.export');
 
         Route::livewire('penduduk/{penduduk}', 'pages::penduduk.show')
             ->middleware('permission:penduduk.lihat')

@@ -134,6 +134,20 @@ Jalankan pengujian:
 php artisan test
 ```
 
+## Impor dan ekspor penduduk
+
+Impor di atas 500 baris berjalan melalui antrean database. Untuk pengembangan lokal, jalankan worker dan scheduler di terminal terpisah:
+
+```bash
+php artisan queue:work --tries=3 --timeout=300
+```
+
+```bash
+php artisan schedule:work
+```
+
+Scheduler menghapus berkas impor privat yang berumur lebih dari 24 jam dan berkas unduhan sementara yang berumur lebih dari satu jam. Di server, pastikan worker antrean tetap berjalan dan jalankan `php artisan schedule:run` setiap menit melalui scheduler sistem. Jangan arahkan disk berkas privat ke penyimpanan publik.
+
 ## Perintah yang sering digunakan
 
 | Perintah | Fungsi |
