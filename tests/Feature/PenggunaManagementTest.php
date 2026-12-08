@@ -36,18 +36,24 @@ it('creates accounts with email, NIK, or both and requires a password change', f
     ];
 
     foreach ($identities as $index => $identity) {
-        Livewire::test('pages::pengguna.index')
+        $component = Livewire::test('pages::pengguna.index')
             ->call('openCreate')
             ->set('form.name', 'Pengguna '.$index)
             ->set('form.email', $identity['email'])
             ->set('form.nik', $identity['nik'])
             ->set('form.roleNames', [RoleKode::Penduduk->label()])
             ->call('save')
-            ->assertHasNoErrors();
+            ->assertHasNoErrors()
+            ->assertSet('showTemporaryPassword', true);
 
         $user = User::query()->where('name', 'Pengguna '.$index)->firstOrFail();
+        $temporaryPassword = $component->get('temporaryPassword');
 
-        expect($user->email)->toBe($identity['email'])
+        expect($temporaryPassword)->toBeString()->not->toBeEmpty()
+            ->and($temporaryPassword)->not->toBe('password')
+            ->and(Hash::check($temporaryPassword, $user->password))->toBeTrue()
+            ->and($component->html())->toContain($temporaryPassword)
+            ->and($user->email)->toBe($identity['email'])
             ->and($user->nik)->toBe($identity['nik'])
             ->and($user->must_change_password)->toBeTrue()
             ->and($user->hasRole(RoleKode::Penduduk->label()))->toBeTrue()

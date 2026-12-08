@@ -19,19 +19,40 @@ use RuntimeException;
 
 class DemoSeeder extends Seeder
 {
+    private const DEMO_ACCOUNT_EMAILS = [
+        'administrator' => 'demo-administrator@example.test',
+        'penduduk' => 'demo-penduduk@example.test',
+        'pihak_desa' => 'demo-pihak-desa@example.test',
+        'rukun_warga' => 'demo-rukun-warga@example.test',
+        'rukun_tetangga' => 'demo-rukun-tetangga@example.test',
+    ];
+
     public function run(): void
     {
         if (! app()->environment('local', 'staging')) {
             return;
         }
 
-        if (User::query()->where('email', 'demo-administrator@example.test')->exists()) {
+        $isLocal = app()->environment('local');
+        $localPassword = (string) config('seeders.demo.password', '');
+
+        if ($isLocal && blank($localPassword)) {
+            $localPassword = 'password';
+        }
+
+        if (User::query()->where('email', self::DEMO_ACCOUNT_EMAILS['administrator'])->exists()) {
+            if ($isLocal) {
+                $this->updateLocalDemoPasswords($localPassword);
+
+                return;
+            }
+
             $this->command?->warn('Data demo sudah tersedia; tidak ada data baru yang dibuat.');
 
             return;
         }
 
-        $passwords = DB::transaction(function (): array {
+        $passwords = DB::transaction(function () use ($isLocal, $localPassword): array {
             $rts = Rt::query()->orderBy('rw_id')->orderBy('nomor')->get();
 
             if ($rts->count() < 30) {
@@ -56,31 +77,31 @@ class DemoSeeder extends Seeder
 
             $accounts = [
                 RoleKode::Administrator->value => [
-                    'email' => 'demo-administrator@example.test',
+                    'email' => self::DEMO_ACCOUNT_EMAILS['administrator'],
                     'name' => 'Demo Administrator',
                     'roles' => [RoleKode::Administrator],
                     'penduduk_id' => null,
                 ],
                 RoleKode::Penduduk->value => [
-                    'email' => 'demo-penduduk@example.test',
+                    'email' => self::DEMO_ACCOUNT_EMAILS['penduduk'],
                     'name' => 'Demo Penduduk',
                     'roles' => [RoleKode::Penduduk],
                     'penduduk_id' => $residents[2]->id,
                 ],
                 RoleKode::PihakDesa->value => [
-                    'email' => 'demo-pihak-desa@example.test',
+                    'email' => self::DEMO_ACCOUNT_EMAILS['pihak_desa'],
                     'name' => 'Demo Pihak Desa',
                     'roles' => [RoleKode::PihakDesa, RoleKode::Penduduk],
                     'penduduk_id' => $residents[3]->id,
                 ],
                 RoleKode::RukunWarga->value => [
-                    'email' => 'demo-rukun-warga@example.test',
+                    'email' => self::DEMO_ACCOUNT_EMAILS['rukun_warga'],
                     'name' => 'Demo Rukun Warga',
                     'roles' => [RoleKode::RukunWarga, RoleKode::Penduduk],
                     'penduduk_id' => $residents[1]->id,
                 ],
                 RoleKode::RukunTetangga->value => [
-                    'email' => 'demo-rukun-tetangga@example.test',
+                    'email' => self::DEMO_ACCOUNT_EMAILS['rukun_tetangga'],
                     'name' => 'Demo Rukun Tetangga',
                     'roles' => [RoleKode::RukunTetangga, RoleKode::Penduduk],
                     'penduduk_id' => $residents[0]->id,
@@ -89,7 +110,7 @@ class DemoSeeder extends Seeder
             $generatedPasswords = [];
 
             foreach ($accounts as $account) {
-                $password = bin2hex(random_bytes(16));
+                $password = $isLocal ? $localPassword : bin2hex(random_bytes(16));
                 $user = User::query()->create([
                     'name' => $account['name'],
                     'email' => $account['email'],
@@ -98,13 +119,16 @@ class DemoSeeder extends Seeder
 
                 $user->forceFill([
                     'penduduk_id' => $account['penduduk_id'],
-                    'must_change_password' => true,
+                    'must_change_password' => ! $isLocal,
                 ])->save();
                 $user->syncRoles(array_map(
                     fn (RoleKode $roleKode): string => $roleKode->label(),
                     $account['roles'],
                 ));
-                $generatedPasswords[$account['email']] = $password;
+
+                if (! $isLocal) {
+                    $generatedPasswords[$account['email']] = $password;
+                }
             }
 
             foreach (StatusSurat::cases() as $index => $status) {
@@ -120,5 +144,20 @@ class DemoSeeder extends Seeder
         foreach ($passwords as $email => $password) {
             $this->command?->line("Akun demo {$email} - kata sandi: {$password}");
         }
+    }
+
+    private function updateLocalDemoPasswords(string $password): void
+    {
+        DB::transaction(function () use ($password): void {
+            User::query()
+                ->whereIn('email', array_values(self::DEMO_ACCOUNT_EMAILS))
+                ->get()
+                ->each(function (User $user) use ($password): void {
+                    $user->forceFill([
+                        'password' => $password,
+                        'must_change_password' => false,
+                    ])->save();
+                });
+        });
     }
 }

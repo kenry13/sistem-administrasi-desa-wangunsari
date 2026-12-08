@@ -14,6 +14,9 @@ class RolePermissionSeeder extends Seeder
 {
     public function run(): void
     {
+        $permissionRegistrar = app(PermissionRegistrar::class);
+        $permissionRegistrar->forgetCachedPermissions();
+
         $permissionNames = [
             'dashboard.lihat',
             'pengguna.kelola',
@@ -36,7 +39,10 @@ class RolePermissionSeeder extends Seeder
         ];
 
         foreach ($permissionNames as $permissionName) {
-            Permission::findOrCreate($permissionName, 'web');
+            Permission::query()->firstOrCreate([
+                'name' => $permissionName,
+                'guard_name' => 'web',
+            ]);
         }
 
         $permissionsByRole = [
@@ -82,11 +88,26 @@ class RolePermissionSeeder extends Seeder
             ],
         ];
 
+        $roles = [];
+
         foreach (RoleKode::cases() as $roleKode) {
-            $role = Role::findOrCreate($roleKode->label(), 'web');
-            $role->syncPermissions($permissionsByRole[$roleKode->value]);
+            $roles[$roleKode->value] = Role::query()->firstOrCreate([
+                'name' => $roleKode->label(),
+                'guard_name' => 'web',
+            ]);
         }
 
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $permissionRegistrar->forgetCachedPermissions();
+
+        foreach (RoleKode::cases() as $roleKode) {
+            $permissions = Permission::query()
+                ->whereIn('name', $permissionsByRole[$roleKode->value])
+                ->where('guard_name', 'web')
+                ->get();
+
+            $roles[$roleKode->value]->syncPermissions($permissions);
+        }
+
+        $permissionRegistrar->forgetCachedPermissions();
     }
 }

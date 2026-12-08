@@ -15,6 +15,10 @@ Dokumen kebutuhan produk (PRD) untuk membangun ulang sistem administrasi desa, d
 | 09 | [Roadmap & Migrasi](./09-roadmap-migrasi.md) | Fase rilis, migrasi data lama, risiko |
 | 10 | [PRD Tabel](./10-prd-tabel.md) | Detail kolom, enum, seeder, hasil audit dump lama |
 | 11 | [Prompt AI](./11-prompt-ai.md) | CLAUDE.md dan prompt berurutan untuk vibe coding |
+| 12 | [Alur per Role](./12-alur-per-role.md) | Siapa melakukan apa, siklus akun, matriks status |
+| 13 | [Keputusan Bisnis](./13-keputusan-bisnis.md) | Aturan yang sudah disepakati (wajib diikuti AI) |
+| 14 | [Alur Git](./14-git-workflow.md) | Cabang, PR, rilis, pesan commit |
+| 15 | [Progres dan Rencana](./15-progres-dan-rencana.md) | Yang selesai, urutan berikutnya, keputusan tertunda |
 
 **Sumber:** README proyek baru (Laravel 13 + Livewire 4 + Flux UI), `readmi.md` (panduan sistem lama), dan tangkapan layar menu sistem lama (SI Surat Desa).
 
