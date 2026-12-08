@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Laravel\Fortify\Features;
 
 test('login screen can be rendered', function () {
@@ -13,7 +14,7 @@ test('users can authenticate using the login screen', function () {
     $user = User::factory()->create();
 
     $response = $this->post(route('login.store'), [
-        'email' => $user->email,
+        'login' => $user->email,
         'password' => 'password',
     ]);
 
@@ -28,13 +29,70 @@ test('users can not authenticate with invalid password', function () {
     $user = User::factory()->create();
 
     $response = $this->post(route('login.store'), [
-        'email' => $user->email,
+        'login' => $user->email,
         'password' => 'wrong-password',
     ]);
 
-    $response->assertSessionHasErrorsIn('email');
+    $response
+        ->assertSessionHasErrorsIn('login')
+        ->assertSessionHasErrors(['login' => 'Email/NIK atau kata sandi salah']);
 
     $this->assertGuest();
+});
+
+test('users cannot authenticate with an unknown NIK', function () {
+    $response = $this->post(route('login.store'), [
+        'login' => '3201234567890123',
+        'password' => 'password',
+    ]);
+
+    $response
+        ->assertSessionHasErrorsIn('login')
+        ->assertSessionHasErrors(['login' => 'Email/NIK atau kata sandi salah']);
+
+    $this->assertGuest();
+});
+
+test('users can authenticate using their NIK when the column exists', function () {
+    $user = User::factory()->withoutEmail()->create();
+    DB::table('users')->where('id', $user->id)->update(['nik' => '3201234567890123']);
+
+    $response = $this->post(route('login.store'), [
+        'login' => '3201234567890123',
+        'password' => 'password',
+    ]);
+
+    $response
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertAuthenticatedAs($user);
+});
+
+test('inactive users cannot authenticate when the active column exists', function () {
+    $user = User::factory()->create();
+    DB::table('users')->where('id', $user->id)->update(['is_active' => false]);
+
+    $response = $this->post(route('login.store'), [
+        'login' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $response
+        ->assertSessionHasErrorsIn('login')
+        ->assertSessionHasErrors(['login' => 'Email/NIK atau kata sandi salah']);
+
+    $this->assertGuest();
+});
+
+test('registration route is unavailable', function () {
+    $this->get('/register')->assertNotFound();
+});
+
+test('authenticated visits to the home page are redirected to dashboard', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('home'))
+        ->assertRedirect(route('dashboard'));
 });
 
 test('users with two factor enabled are redirected to two factor challenge', function () {
@@ -48,7 +106,7 @@ test('users with two factor enabled are redirected to two factor challenge', fun
     $user = User::factory()->withTwoFactor()->create();
 
     $response = $this->post(route('login.store'), [
-        'email' => $user->email,
+        'login' => $user->email,
         'password' => 'password',
     ]);
 

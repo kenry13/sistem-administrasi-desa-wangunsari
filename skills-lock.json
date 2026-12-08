@@ -1,0 +1,54 @@
+{
+  "skills": {
+    "humanize-ai-writing": {
+      "commit": "3629f235b1288514f19c8c8da5063ce3d95fe7d6",
+      "computedHash": "a24b9c096ceb2b3f2bf959d303736c998ff4f42d7dea4da6f5b6300e5bb9e5a7",
+      "skillPath": "skills/humanize-ai-writing/SKILL.md",
+      "source": "Foysal50x/skills",
+      "sourceType": "github"
+    },
+    "laravel-async": {
+      "commit": "3629f235b1288514f19c8c8da5063ce3d95fe7d6",
+      "computedHash": "bb1dff5ed4293ced23a47bee8f31d7ed18a43e696eadfd55b2d096c14fa919e1",
+      "skillPath": "skills/laravel-async/SKILL.md",
+      "source": "Foysal50x/skills",
+      "sourceType": "github"
+    },
+    "laravel-eloquent": {
+      "commit": "3629f235b1288514f19c8c8da5063ce3d95fe7d6",
+      "computedHash": "28d6cdd91dcd4f4443dd9cb75fc9cbfc7d9b89ae322960837c70793991f6995e",
+      "skillPath": "skills/laravel-eloquent/SKILL.md",
+      "source": "Foysal50x/skills",
+      "sourceType": "github"
+    },
+    "laravel-engineering": {
+      "commit": "3629f235b1288514f19c8c8da5063ce3d95fe7d6",
+      "computedHash": "71b4cea77c97a98afe040d13f1234675f1c584c072b6c2165b6ad768eb90e5fe",
+      "skillPath": "skills/laravel-engineering/SKILL.md",
+      "source": "Foysal50x/skills",
+      "sourceType": "github"
+    },
+    "laravel-patterns": {
+      "commit": "3629f235b1288514f19c8c8da5063ce3d95fe7d6",
+      "computedHash": "3908a93d8f0cffffaa3d019695f848368ac5223750c04a1a7c80352520424f59",
+      "skillPath": "skills/laravel-patterns/SKILL.md",
+      "source": "Foysal50x/skills",
+      "sourceType": "github"
+    },
+    "laravel-rest-api": {
+      "commit": "3629f235b1288514f19c8c8da5063ce3d95fe7d6",
+      "computedHash": "5378c0e7068f97b7ffe24238f6988fc23ffbf0019f136901aeea0519ee2e85e1",
+      "skillPath": "skills/laravel-rest-api/SKILL.md",
+      "source": "Foysal50x/skills",
+      "sourceType": "github"
+    },
+    "laravel-testing": {
+      "commit": "3629f235b1288514f19c8c8da5063ce3d95fe7d6",
+      "computedHash": "69b424aa11dc9de3caf122802ba6204080b0c1b8b9956a81fdc1cae09c51f6c5",
+      "skillPath": "skills/laravel-testing/SKILL.md",
+      "source": "Foysal50x/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

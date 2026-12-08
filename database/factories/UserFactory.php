@@ -2,10 +2,12 @@
 
 namespace Database\Factories;
 
+use App\Enums\RoleKode;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 /**
  * @extends Factory<User>
@@ -46,6 +48,38 @@ class UserFactory extends Factory
         ]);
     }
 
+    public function withoutEmail(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'email' => null,
+        ]);
+    }
+
+    public function administrator(): static
+    {
+        return $this->withRole(RoleKode::Administrator);
+    }
+
+    public function penduduk(): static
+    {
+        return $this->withRole(RoleKode::Penduduk);
+    }
+
+    public function pihakDesa(): static
+    {
+        return $this->withRole(RoleKode::PihakDesa);
+    }
+
+    public function rukunWarga(): static
+    {
+        return $this->withRole(RoleKode::RukunWarga);
+    }
+
+    public function rukunTetangga(): static
+    {
+        return $this->withRole(RoleKode::RukunTetangga);
+    }
+
     /**
      * Indicate that the model has two-factor authentication configured.
      */
@@ -56,5 +90,12 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => encrypt(json_encode(['recovery-code-1'])),
             'two_factor_confirmed_at' => now(),
         ]);
+    }
+
+    private function withRole(RoleKode $role): static
+    {
+        return $this->afterCreating(function (User $user) use ($role): void {
+            $user->assignRole(Role::findOrCreate($role->label(), 'web'));
+        });
     }
 }

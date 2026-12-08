@@ -2,7 +2,18 @@
 
 namespace App\Providers;
 
+use App\Contracts\Akses\AksesRepositoryInterface;
+use App\Contracts\Kepegawaian\KepegawaianRepositoryInterface;
+use App\Contracts\Pengguna\PenggunaRepositoryInterface;
+use App\Contracts\Penugasan\RolePenugasanRepositoryInterface;
+use App\Contracts\Wilayah\WilayahRepositoryInterface;
+use App\Repositories\Akses\EloquentAksesRepository;
+use App\Repositories\Kepegawaian\EloquentKepegawaianRepository;
+use App\Repositories\Pengguna\EloquentPenggunaRepository;
+use App\Repositories\Penugasan\EloquentRolePenugasanRepository;
+use App\Repositories\Wilayah\EloquentWilayahRepository;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -15,7 +26,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(PenggunaRepositoryInterface::class, EloquentPenggunaRepository::class);
+        $this->app->bind(AksesRepositoryInterface::class, EloquentAksesRepository::class);
+        $this->app->bind(WilayahRepositoryInterface::class, EloquentWilayahRepository::class);
+        $this->app->bind(KepegawaianRepositoryInterface::class, EloquentKepegawaianRepository::class);
+        $this->app->bind(RolePenugasanRepositoryInterface::class, EloquentRolePenugasanRepository::class);
     }
 
     /**
@@ -23,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Model::preventLazyLoading(! app()->isProduction());
+
         $this->configureDefaults();
     }
 
