@@ -30,6 +30,7 @@ it('forbids users without wilayah permission and renders the managed region list
     $rw = Rw::factory()->create(['nomor' => 55]);
     $rt = Rt::factory()->for($rw, 'rw')->create(['nomor' => 1]);
     Penduduk::factory()->for($rt, 'rt')->count(2)->create();
+    $emptyRw = Rw::factory()->create(['nomor' => 56]);
 
     $this->actingAs($administrator)
         ->get(route('wilayah.index'))
@@ -37,6 +38,16 @@ it('forbids users without wilayah permission and renders the managed region list
         ->assertSee('RW 55')
         ->assertSee('Daftar RW')
         ->assertSee('2');
+
+    $tableHtml = Livewire::test('pages::wilayah.index')->html();
+
+    preg_match('/<tr[^>]*>.*?RW 55.*?<\/tr>/s', $tableHtml, $rwRow);
+    preg_match('/<tr[^>]*>.*?RW '.$emptyRw->nomor.'.*?<\/tr>/s', $tableHtml, $emptyRwRow);
+
+    expect(preg_replace('/\s+/', ' ', strip_tags($rwRow[0] ?? '')))
+        ->toContain('RW 55 1 2')
+        ->and(preg_replace('/\s+/', ' ', strip_tags($emptyRwRow[0] ?? '')))
+        ->toContain('RW 56 0 0');
 });
 
 it('enforces unique RW numbers and RT numbers within their RW', function (): void {

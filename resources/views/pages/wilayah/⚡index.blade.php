@@ -562,9 +562,10 @@ new #[Title('Wilayah')] class extends Component {
         </flux:button>
     </header>
 
-    <div class="grid gap-6 xl:grid-cols-2">
-        <flux:card class="overflow-hidden p-0">
-            <div class="flex flex-col gap-4 border-b border-zinc-200 p-4 dark:border-zinc-700 sm:flex-row sm:items-end sm:justify-between">
+    <div class="grid gap-6 lg:grid-cols-2">
+        <x-table-card :paginator="$rwRows">
+            <x-slot:header>
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <flux:heading level="2">Daftar RW</flux:heading>
                     <flux:text class="mt-1">Pilih RW untuk melihat RT dan ketuanya.</flux:text>
@@ -576,7 +577,8 @@ new #[Title('Wilayah')] class extends Component {
                     icon="magnifying-glass"
                     class="sm:max-w-56"
                 />
-            </div>
+                </div>
+            </x-slot:header>
 
             @if ($rwRows->isEmpty())
                 <div class="flex min-h-56 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
@@ -587,7 +589,7 @@ new #[Title('Wilayah')] class extends Component {
                     </div>
                 </div>
             @else
-                <flux:table :paginate="$rwRows" container:class="min-w-0 overflow-x-auto" pagination:class="mt-3 px-4 pb-4">
+                <flux:table>
                     <flux:table.columns>
                         <flux:table.column class="min-w-20 px-4 py-3">RW</flux:table.column>
                         <flux:table.column class="min-w-24 px-4 py-3">Jumlah RT</flux:table.column>
@@ -604,9 +606,10 @@ new #[Title('Wilayah')] class extends Component {
                                     </button>
                                 </flux:table.cell>
                                 <flux:table.cell class="px-4 py-4">{{ $rw->rts_count }}</flux:table.cell>
-                                <flux:table.cell class="px-4 py-4">{{ $rw->rts_penduduks_count }}</flux:table.cell>
+                                <flux:table.cell class="px-4 py-4">{{ $rw->penduduks_count ?? 0 }}</flux:table.cell>
                                 <flux:table.cell class="px-4 py-4">
-                                    {{ $rw->ketuaRws->first()?->penduduk?->nama ?? 'Belum ditetapkan' }}
+                                    @php($ketuaRwNama = $rw->ketuaRws->first()?->penduduk?->nama ?? 'Belum ditetapkan')
+                                    <span class="block max-w-48 truncate" title="{{ $ketuaRwNama }}">{{ $ketuaRwNama }}</span>
                                 </flux:table.cell>
                                 <flux:table.cell align="end" class="px-4 py-4">
                                     <flux:dropdown position="bottom" align="end">
@@ -623,7 +626,7 @@ new #[Title('Wilayah')] class extends Component {
                     </flux:table.rows>
                 </flux:table>
             @endif
-        </flux:card>
+        </x-table-card>
 
         <div class="space-y-6">
             @if ($selectedRwId === null)
@@ -635,8 +638,9 @@ new #[Title('Wilayah')] class extends Component {
                     </div>
                 </flux:card>
             @else
-                <flux:card class="overflow-hidden p-0">
-                    <div class="flex flex-col gap-4 border-b border-zinc-200 p-4 dark:border-zinc-700 sm:flex-row sm:items-end sm:justify-between">
+                <x-table-card :paginator="$rtRows">
+                    <x-slot:header>
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <flux:heading level="2">RT di RW {{ $selectedRwNumber }}</flux:heading>
                             <flux:text class="mt-1">RW tidak dapat diubah saat mengedit RT.</flux:text>
@@ -645,7 +649,8 @@ new #[Title('Wilayah')] class extends Component {
                             <flux:input wire:model.live.debounce.300ms="rtSearch" label="Cari RT" placeholder="Nomor atau daerah" icon="magnifying-glass" />
                             <flux:button variant="primary" icon="plus" wire:click="openCreateRt">Tambah RT</flux:button>
                         </div>
-                    </div>
+                        </div>
+                    </x-slot:header>
 
                     @if ($rtRows === null || $rtRows->isEmpty())
                         <div class="flex min-h-48 flex-col items-center justify-center gap-3 px-6 py-8 text-center">
@@ -656,7 +661,7 @@ new #[Title('Wilayah')] class extends Component {
                             </div>
                         </div>
                     @else
-                        <flux:table :paginate="$rtRows" container:class="min-w-0 overflow-x-auto" pagination:class="mt-3 px-4 pb-4">
+                        <flux:table>
                             <flux:table.columns>
                                 <flux:table.column class="min-w-20 px-4 py-3">RT</flux:table.column>
                                 <flux:table.column class="min-w-36 px-4 py-3">Nama daerah</flux:table.column>
@@ -673,7 +678,8 @@ new #[Title('Wilayah')] class extends Component {
                                         <flux:table.cell class="px-4 py-4">{{ $rt->nama_daerah ?? '—' }}</flux:table.cell>
                                         <flux:table.cell class="px-4 py-4">{{ $rt->penduduks_count }}</flux:table.cell>
                                         <flux:table.cell class="px-4 py-4">
-                                            {{ $rt->ketuaRts->first()?->penduduk?->nama ?? 'Belum ditetapkan' }}
+                                            @php($ketuaRtNama = $rt->ketuaRts->first()?->penduduk?->nama ?? 'Belum ditetapkan')
+                                            <span class="block max-w-48 truncate" title="{{ $ketuaRtNama }}">{{ $ketuaRtNama }}</span>
                                         </flux:table.cell>
                                         <flux:table.cell align="end" class="px-4 py-4">
                                             <flux:dropdown position="bottom" align="end">
@@ -690,7 +696,7 @@ new #[Title('Wilayah')] class extends Component {
                             </flux:table.rows>
                         </flux:table>
                     @endif
-                </flux:card>
+                </x-table-card>
 
                 <flux:card class="space-y-5">
                     <div>
@@ -741,7 +747,8 @@ new #[Title('Wilayah')] class extends Component {
                         @if ($ketuaRwRows === null || $ketuaRwRows->isEmpty())
                             <flux:text>Belum ada riwayat ketua.</flux:text>
                         @else
-                            <flux:table :paginate="$ketuaRwRows" container:class="min-w-0 overflow-x-auto" pagination:class="mt-3 px-2 pb-3">
+                            <x-table-card :card="false" :paginator="$ketuaRwRows">
+                                <flux:table>
                                 <flux:table.columns>
                                     <flux:table.column class="min-w-40 px-4 py-3">Nama</flux:table.column>
                                     <flux:table.column class="min-w-28 px-4 py-3">Mulai</flux:table.column>
@@ -766,7 +773,8 @@ new #[Title('Wilayah')] class extends Component {
                                         </flux:table.row>
                                     @endforeach
                                 </flux:table.rows>
-                            </flux:table>
+                                </flux:table>
+                            </x-table-card>
                         @endif
                     </div>
                 </flux:card>
@@ -822,7 +830,8 @@ new #[Title('Wilayah')] class extends Component {
                         @if ($ketuaRtRows === null || $ketuaRtRows->isEmpty())
                             <flux:text>Belum ada riwayat ketua.</flux:text>
                         @else
-                            <flux:table :paginate="$ketuaRtRows" container:class="min-w-0 overflow-x-auto" pagination:class="mt-3 px-2 pb-3">
+                            <x-table-card :card="false" :paginator="$ketuaRtRows">
+                                <flux:table>
                                 <flux:table.columns>
                                     <flux:table.column class="min-w-40 px-4 py-3">Nama</flux:table.column>
                                     <flux:table.column class="min-w-28 px-4 py-3">Mulai</flux:table.column>
@@ -847,7 +856,8 @@ new #[Title('Wilayah')] class extends Component {
                                         </flux:table.row>
                                     @endforeach
                                 </flux:table.rows>
-                            </flux:table>
+                                </flux:table>
+                            </x-table-card>
                         @endif
                     </div>
                 </flux:card>

@@ -165,7 +165,7 @@ new #[Title('Detail Penduduk')] class extends Component
                 @if ($keluarga->isEmpty())
                     <div class="py-10 text-center"><flux:icon icon="home" class="mx-auto size-10 text-zinc-400" /><flux:heading class="mt-3" level="2">Data keluarga belum tersedia</flux:heading><flux:text>Penduduk belum memiliki nomor KK yang dapat digunakan untuk mengelompokkan keluarga.</flux:text></div>
                 @else
-                    <div class="overflow-x-auto">
+                    <x-table-card :card="false">
                         <flux:table>
                             <flux:table.columns>
                                 <flux:table.column class="min-w-52 px-4 py-3">Nama</flux:table.column>
@@ -184,13 +184,13 @@ new #[Title('Detail Penduduk')] class extends Component
                                 @endforeach
                             </flux:table.rows>
                         </flux:table>
-                    </div>
+                    </x-table-card>
                 @endif
             @elseif ($tab === 'mutasi')
                 @if ($mutasis->isEmpty())
                     <div class="py-10 text-center"><flux:icon icon="arrows-right-left" class="mx-auto size-10 text-zinc-400" /><flux:heading class="mt-3" level="2">Belum ada riwayat mutasi</flux:heading></div>
                 @else
-                    <div class="overflow-x-auto">
+                    <x-table-card :card="false">
                         <flux:table>
                             <flux:table.columns>
                                 <flux:table.column class="min-w-32 px-4 py-3">Tanggal</flux:table.column>
@@ -209,13 +209,13 @@ new #[Title('Detail Penduduk')] class extends Component
                                 @endforeach
                             </flux:table.rows>
                         </flux:table>
-                    </div>
+                    </x-table-card>
                 @endif
             @else
                 @if ($surats->isEmpty())
                     <div class="py-10 text-center"><flux:icon icon="document-text" class="mx-auto size-10 text-zinc-400" /><flux:heading class="mt-3" level="2">Belum ada riwayat surat</flux:heading><flux:text>Daftar surat sebagai pemohon akan muncul di sini.</flux:text></div>
                 @else
-                    <div class="overflow-x-auto">
+                    <x-table-card :card="false">
                         <flux:table>
                             <flux:table.columns>
                                 <flux:table.column class="min-w-40 px-4 py-3">Nomor resi</flux:table.column>
@@ -234,7 +234,7 @@ new #[Title('Detail Penduduk')] class extends Component
                                 @endforeach
                             </flux:table.rows>
                         </flux:table>
-                    </div>
+                    </x-table-card>
                 @endif
             @endif
         </flux:card>

@@ -351,7 +351,7 @@ new #[Title('Penduduk')] class extends Component
             </div>
         </flux:card>
 
-        <flux:card class="overflow-hidden p-0">
+        <x-table-card :paginator="$penduduks">
             @if ($penduduks->isEmpty())
                 <div class="flex min-h-64 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
                     <flux:icon icon="users" class="size-10 text-zinc-400 dark:text-zinc-500" />
@@ -361,7 +361,6 @@ new #[Title('Penduduk')] class extends Component
                     </div>
                 </div>
             @else
-                <div class="overflow-x-auto">
                     <flux:table>
                         <flux:table.columns>
                             <flux:table.column class="min-w-44 px-4 py-3 first:ps-4 last:pe-4">Nama</flux:table.column>
@@ -440,13 +439,8 @@ new #[Title('Penduduk')] class extends Component
                             @endforeach
                         </flux:table.rows>
                     </flux:table>
-                </div>
-
-                <div class="border-t border-zinc-200 px-4 py-4 dark:border-zinc-700 sm:px-6">
-                    {{ $penduduks->links() }}
-                </div>
             @endif
-        </flux:card>
+        </x-table-card>
     </section>
 
     <flux:modal name="penduduk-form" wire:model.self="showForm" class="max-h-[90vh] max-w-5xl overflow-y-auto">

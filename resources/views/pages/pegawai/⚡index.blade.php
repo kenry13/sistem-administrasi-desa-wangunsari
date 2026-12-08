@@ -404,31 +404,33 @@ new #[Title('Kepegawaian')] class extends Component {
         <flux:callout variant="warning" icon="information-circle">{{ $accountNote }}</flux:callout>
     @endif
 
-    <div class="grid gap-6 xl:grid-cols-2">
-        <flux:card class="overflow-hidden p-0">
-            <div class="space-y-4 border-b border-zinc-200 p-4 dark:border-zinc-700">
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                        <flux:heading level="2">Pegawai</flux:heading>
-                        <flux:text class="mt-1">Cari berdasarkan nama, NIK, atau NIP.</flux:text>
+    <div class="grid gap-6 lg:grid-cols-2">
+        <x-table-card :paginator="$pegawaiRows">
+            <x-slot:header>
+                <div class="space-y-4">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <flux:heading level="2">Pegawai</flux:heading>
+                            <flux:text class="mt-1">Cari berdasarkan nama, NIK, atau NIP.</flux:text>
+                        </div>
+                        <flux:button variant="primary" icon="plus" wire:click="openCreatePegawai">Tambah Pegawai</flux:button>
                     </div>
-                    <flux:button variant="primary" icon="plus" wire:click="openCreatePegawai">Tambah Pegawai</flux:button>
+                    <div class="grid gap-3 sm:grid-cols-3">
+                        <flux:input wire:model.live.debounce.300ms="search" label="Pencarian" placeholder="Nama, NIK, atau NIP" icon="magnifying-glass" />
+                        <flux:select wire:model.live="jabatanFilter" label="Jabatan">
+                            <flux:select.option value="">Semua jabatan</flux:select.option>
+                            @foreach ($jabatanRows as $jabatan)
+                                <flux:select.option value="{{ $jabatan->id }}">{{ $jabatan->nama }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                        <flux:select wire:model.live="statusFilter" label="Status">
+                            <flux:select.option value="all">Semua status</flux:select.option>
+                            <flux:select.option value="active">Aktif</flux:select.option>
+                            <flux:select.option value="inactive">Nonaktif</flux:select.option>
+                        </flux:select>
+                    </div>
                 </div>
-                <div class="grid gap-3 sm:grid-cols-3">
-                    <flux:input wire:model.live.debounce.300ms="search" label="Pencarian" placeholder="Nama, NIK, atau NIP" icon="magnifying-glass" />
-                    <flux:select wire:model.live="jabatanFilter" label="Jabatan">
-                        <flux:select.option value="">Semua jabatan</flux:select.option>
-                        @foreach ($jabatanRows as $jabatan)
-                            <flux:select.option value="{{ $jabatan->id }}">{{ $jabatan->nama }}</flux:select.option>
-                        @endforeach
-                    </flux:select>
-                    <flux:select wire:model.live="statusFilter" label="Status">
-                        <flux:select.option value="all">Semua status</flux:select.option>
-                        <flux:select.option value="active">Aktif</flux:select.option>
-                        <flux:select.option value="inactive">Nonaktif</flux:select.option>
-                    </flux:select>
-                </div>
-            </div>
+            </x-slot:header>
 
             @if ($pegawaiRows->isEmpty())
                 <div class="flex min-h-56 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
@@ -439,7 +441,7 @@ new #[Title('Kepegawaian')] class extends Component {
                     </div>
                 </div>
             @else
-                <flux:table :paginate="$pegawaiRows" container:class="min-w-0 overflow-x-auto" pagination:class="mt-3 px-4 pb-4">
+                <flux:table>
                     <flux:table.columns>
                         <flux:table.column class="min-w-40 px-4 py-3">Nama / NIK</flux:table.column>
                         <flux:table.column class="min-w-32 px-4 py-3">Jabatan</flux:table.column>
@@ -480,16 +482,18 @@ new #[Title('Kepegawaian')] class extends Component {
                     </flux:table.rows>
                 </flux:table>
             @endif
-        </flux:card>
+        </x-table-card>
 
-        <flux:card class="overflow-hidden p-0">
-            <div class="flex flex-col gap-3 border-b border-zinc-200 p-4 dark:border-zinc-700 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <flux:heading level="2">Jabatan</flux:heading>
-                    <flux:text class="mt-1">Hanya satu jabatan dapat ditandai sebagai Kepala Desa.</flux:text>
+        <x-table-card :paginator="$jabatanRows">
+            <x-slot:header>
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <flux:heading level="2">Jabatan</flux:heading>
+                        <flux:text class="mt-1">Hanya satu jabatan dapat ditandai sebagai Kepala Desa.</flux:text>
+                    </div>
+                    <flux:button variant="primary" icon="plus" wire:click="openCreateJabatan">Tambah Jabatan</flux:button>
                 </div>
-                <flux:button variant="primary" icon="plus" wire:click="openCreateJabatan">Tambah Jabatan</flux:button>
-            </div>
+            </x-slot:header>
 
             @if ($jabatanRows->isEmpty())
                 <div class="flex min-h-56 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
@@ -500,13 +504,13 @@ new #[Title('Kepegawaian')] class extends Component {
                     </div>
                 </div>
             @else
-                <flux:table :paginate="$jabatanRows" container:class="min-w-0 overflow-x-auto" pagination:class="mt-3 px-4 pb-4">
+                <flux:table>
                     <flux:table.columns>
                         <flux:table.column class="min-w-40 px-4 py-3">Nama jabatan</flux:table.column>
                         <flux:table.column class="min-w-20 px-4 py-3">Urutan</flux:table.column>
                         <flux:table.column class="min-w-28 px-4 py-3">Kepala Desa</flux:table.column>
                         <flux:table.column class="min-w-28 px-4 py-3">Menerima surat</flux:table.column>
-                        <flux:table.column class="min-w-24 px-4 py-3">Pegawai</flux:table.column>
+                        <flux:table.column class="min-w-28 px-4 py-3 whitespace-nowrap">Pegawai</flux:table.column>
                         <flux:table.column align="end" class="min-w-20 px-4 py-3">Tindakan</flux:table.column>
                     </flux:table.columns>
                     <flux:table.rows>
@@ -533,7 +537,7 @@ new #[Title('Kepegawaian')] class extends Component {
                     </flux:table.rows>
                 </flux:table>
             @endif
-        </flux:card>
+        </x-table-card>
     </div>
 
     <flux:modal name="pegawai-form" wire:model.self="showPegawaiForm" class="max-w-2xl">

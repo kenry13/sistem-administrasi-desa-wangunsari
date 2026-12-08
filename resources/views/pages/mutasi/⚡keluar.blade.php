@@ -248,7 +248,7 @@ new #[Title('Mutasi Keluar')] class extends Component
             </div>
         </flux:card>
 
-        <flux:card class="overflow-hidden p-0">
+        <x-table-card :paginator="$mutasis">
             @if ($mutasis->isEmpty())
                 <div class="flex min-h-64 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
                     <flux:icon icon="arrow-up-right" class="size-10 text-zinc-400 dark:text-zinc-500" />
@@ -256,7 +256,6 @@ new #[Title('Mutasi Keluar')] class extends Component
                     <flux:text>Catatan mutasi keluar akan tampil di sini.</flux:text>
                 </div>
             @else
-                <div class="overflow-x-auto">
                     <flux:table>
                         <flux:table.columns>
                             <flux:table.column class="min-w-36 px-4 py-3">Tanggal</flux:table.column>
@@ -275,10 +274,8 @@ new #[Title('Mutasi Keluar')] class extends Component
                             @endforeach
                         </flux:table.rows>
                     </flux:table>
-                </div>
-                <div class="border-t border-zinc-200 px-4 py-4 dark:border-zinc-700 sm:px-6">{{ $mutasis->links() }}</div>
             @endif
-        </flux:card>
+        </x-table-card>
     </section>
 
     <flux:modal name="mutasi-keluar-form" wire:model.self="showForm" class="max-w-2xl">

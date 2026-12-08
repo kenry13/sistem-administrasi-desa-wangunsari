@@ -341,7 +341,7 @@ new #[Title('Pengguna')] class extends Component {
         </div>
     </flux:card>
 
-    <flux:card class="overflow-hidden p-0">
+    <x-table-card :paginator="$users">
         @if ($users->isEmpty())
             <div class="flex min-h-64 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
                 <flux:icon icon="user-group" class="size-10 text-zinc-400 dark:text-zinc-500" />
@@ -351,11 +351,7 @@ new #[Title('Pengguna')] class extends Component {
                 </div>
             </div>
         @else
-            <flux:table
-                :paginate="$users"
-                container:class="max-h-[70vh] min-w-0 overflow-x-auto"
-                pagination:class="mt-3 px-4 pb-4"
-            >
+            <flux:table>
                 <flux:table.columns>
                     <flux:table.column class="min-w-40 px-4 py-3 first:ps-4 last:pe-4">Nama</flux:table.column>
                     <flux:table.column class="min-w-52 px-4 py-3 first:ps-4 last:pe-4">Email / NIK</flux:table.column>
@@ -439,7 +435,7 @@ new #[Title('Pengguna')] class extends Component {
                 </flux:table.rows>
             </flux:table>
         @endif
-    </flux:card>
+    </x-table-card>
 
     <flux:modal name="pengguna-form" wire:model.self="showForm" class="max-w-2xl">
         <form wire:submit="save" class="space-y-6">
