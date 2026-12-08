@@ -64,13 +64,13 @@ Route::middleware('auth')->group(function (): void {
             'title' => 'Penduduk Keluar',
         ])->middleware('permission:mutasi.lihat')->name('mutasi.keluar');
 
-        Route::view('pegawai', 'pages.placeholder', [
-            'title' => 'Kepegawaian',
-        ])->middleware('permission:pegawai.kelola')->name('pegawai.index');
+        Route::livewire('pegawai', 'pages::pegawai.index')
+            ->middleware('permission:pegawai.kelola')
+            ->name('pegawai.index');
 
-        Route::view('wilayah', 'pages.placeholder', [
-            'title' => 'RT/RW',
-        ])->middleware('permission:wilayah.kelola')->name('wilayah.index');
+        Route::livewire('wilayah', 'pages::wilayah.index')
+            ->middleware('permission:wilayah.kelola')
+            ->name('wilayah.index');
 
         Route::view('pengaturan', 'pages.placeholder', [
             'title' => 'Pengaturan',

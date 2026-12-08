@@ -46,6 +46,16 @@ final class UserPolicy
         return $user->can('akses.kelola');
     }
 
+    public function manageWilayah(User $user): bool
+    {
+        return $user->can('wilayah.kelola');
+    }
+
+    public function manageKepegawaian(User $user): bool
+    {
+        return $user->can('pegawai.kelola');
+    }
+
     public function managePermission(User $user, Role $role, Permission $permission): bool
     {
         if (! $user->can('akses.kelola')) {

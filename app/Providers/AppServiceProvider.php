@@ -3,9 +3,15 @@
 namespace App\Providers;
 
 use App\Contracts\Akses\AksesRepositoryInterface;
+use App\Contracts\Kepegawaian\KepegawaianRepositoryInterface;
 use App\Contracts\Pengguna\PenggunaRepositoryInterface;
+use App\Contracts\Penugasan\RolePenugasanRepositoryInterface;
+use App\Contracts\Wilayah\WilayahRepositoryInterface;
 use App\Repositories\Akses\EloquentAksesRepository;
+use App\Repositories\Kepegawaian\EloquentKepegawaianRepository;
 use App\Repositories\Pengguna\EloquentPenggunaRepository;
+use App\Repositories\Penugasan\EloquentRolePenugasanRepository;
+use App\Repositories\Wilayah\EloquentWilayahRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
@@ -22,6 +28,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(PenggunaRepositoryInterface::class, EloquentPenggunaRepository::class);
         $this->app->bind(AksesRepositoryInterface::class, EloquentAksesRepository::class);
+        $this->app->bind(WilayahRepositoryInterface::class, EloquentWilayahRepository::class);
+        $this->app->bind(KepegawaianRepositoryInterface::class, EloquentKepegawaianRepository::class);
+        $this->app->bind(RolePenugasanRepositoryInterface::class, EloquentRolePenugasanRepository::class);
     }
 
     /**
