@@ -39,7 +39,7 @@ Satu orang boleh punya **lebih dari satu role** (mis. Ketua RT yang juga warga).
 | Setelah kirim | Status `menunggu_rt`, tracking pertama tercatat, nomor resi dibuat |
 | Pelacakan | Daftar surat sendiri atau cari dengan nomor resi. Timeline: Penduduk → RT → RW → Desa → Selesai |
 | Ditolak | Status `perlu_perbaikan` + alasan. Warga memperbaiki lalu mengajukan ulang (kembali ke `menunggu_rt`) |
-| Batalkan | Boleh hanya saat `draft`, `menunggu_rt`, `menunggu_rw`. Alasan wajib |
+| Batalkan | Boleh hanya saat `draft`, `menunggu_rt`, `menunggu_rw`, `perlu_perbaikan`. Alasan wajib |
 | Hasil | Saat `selesai`: unduh PDF atau ambil cetakan di kantor desa |
 | Tidak bisa | Melihat surat orang lain, memproses surat, membuka menu administrasi |
 
@@ -104,7 +104,7 @@ Satu orang boleh punya **lebih dari satu role** (mis. Ketua RT yang juga warga).
 | `menunggu_rw` | Antrean RW | Ketua RW wilayah | Setuju, tolak. Pemilik: batalkan |
 | `menunggu_desa` | Antrean Desa | Pihak Desa | Terima, tolak |
 | `diproses_desa` | Ditangani pegawai | Pihak Desa | Teruskan, beri nomor, selesaikan, tolak |
-| `perlu_perbaikan` | Kembali ke warga | Pemilik | Perbaiki lalu ajukan ulang, batalkan |
+| `perlu_perbaikan` | Kembali ke warga | Pemilik | Perbaiki lalu ajukan ulang (kembali ke RT), batalkan |
 | `selesai` | Siap diambil | Pihak Desa | Serahkan |
 | `diserahkan` | Final | — | Hanya lihat |
 | `dibatalkan` | Final | — | Hanya lihat |

@@ -135,6 +135,7 @@ class DemoSeeder extends Seeder
                 Surat::factory()
                     ->untukPemohon($residents[$index])
                     ->status($status)
+                    ->denganRiwayat()
                     ->create();
             }
 

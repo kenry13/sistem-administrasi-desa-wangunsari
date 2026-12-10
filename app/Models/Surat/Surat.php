@@ -34,8 +34,17 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int|null $untuk_penduduk_id
  * @property int|null $rt_id
  * @property int|null $rw_id
+ * @property string $pemohon_nama
+ * @property string $pemohon_nik
+ * @property string|null $untuk_nama
+ * @property string|null $untuk_nik
  * @property string $no_resi
+ * @property string|null $reg_no
+ * @property string|null $no_surat
  * @property CarbonImmutable|null $tanggal_surat
+ * @property CarbonImmutable|null $diajukan_at
+ * @property CarbonImmutable|null $selesai_at
+ * @property CarbonImmutable|null $dibatalkan_at
  */
 #[Fillable([
     'jenis',
@@ -98,7 +107,9 @@ final class Surat extends Model
             return;
         }
 
-        $query->where(function (Builder $scopedQuery) use ($user): void {
+        $tanggalHariIni = now('Asia/Jakarta')->toDateString();
+
+        $query->where(function (Builder $scopedQuery) use ($user, $tanggalHariIni): void {
             $hasScope = false;
 
             if ($user->hasRole(RoleKode::Penduduk->label()) && $user->penduduk_id !== null) {
@@ -112,6 +123,12 @@ final class Surat extends Model
                     KetuaRt::query()
                         ->where('penduduk_id', $user->penduduk_id)
                         ->where('is_aktif', true)
+                        ->where(function (Builder $query) use ($tanggalHariIni): void {
+                            $query->whereNull('mulai')->orWhereDate('mulai', '<=', $tanggalHariIni);
+                        })
+                        ->where(function (Builder $query) use ($tanggalHariIni): void {
+                            $query->whereNull('selesai')->orWhereDate('selesai', '>=', $tanggalHariIni);
+                        })
                         ->select('rt_id'),
                 );
                 $hasScope = true;
@@ -123,6 +140,12 @@ final class Surat extends Model
                     KetuaRw::query()
                         ->where('penduduk_id', $user->penduduk_id)
                         ->where('is_aktif', true)
+                        ->where(function (Builder $query) use ($tanggalHariIni): void {
+                            $query->whereNull('mulai')->orWhereDate('mulai', '<=', $tanggalHariIni);
+                        })
+                        ->where(function (Builder $query) use ($tanggalHariIni): void {
+                            $query->whereNull('selesai')->orWhereDate('selesai', '>=', $tanggalHariIni);
+                        })
                         ->select('rw_id'),
                 );
                 $hasScope = true;

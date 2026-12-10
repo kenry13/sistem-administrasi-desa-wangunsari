@@ -46,6 +46,7 @@ stateDiagram-v2
     draft --> dibatalkan
     menunggu_rt --> dibatalkan
     menunggu_rw --> dibatalkan
+    perlu_perbaikan --> dibatalkan
     diserahkan --> [*]
     dibatalkan --> [*]
 ```
@@ -54,7 +55,7 @@ stateDiagram-v2
 1. Setiap transisi dijalankan oleh satu *Action* dalam **database transaction**: ubah status header **dan** tulis tracking sekaligus.
 2. Tracking **append-only**; tidak boleh diedit/dihapus.
 3. Penolakan wajib mengisi alasan; pembatalan wajib alasan.
-4. Pembatalan hanya saat status `draft`, `menunggu_rt`, `menunggu_rw` (sesuai perilaku lama).
+4. Pembatalan oleh pemilik dengan alasan wajib hanya saat status `draft`, `menunggu_rt`, `menunggu_rw`, atau `perlu_perbaikan`.
 5. Hanya role dan wilayah yang sesuai yang dapat memproses (Policy).
 6. Nomor surat dibuat saat Desa memproses, dengan lock agar tidak ganda.
 7. Perbaikan lama yang ditemukan di sistem lama (header `SELESAI` vs tracking `PENDUDUK`) **tidak diulang**: header dan tracking selalu konsisten.

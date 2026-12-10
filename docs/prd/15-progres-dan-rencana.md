@@ -12,11 +12,11 @@ Diperbarui setiap kali satu cabang fitur digabung ke `develop`.
 | Pengguna & Akses | CRUD pengguna, reset sandi, matriks izin | idem |
 | Wilayah & Kepegawaian | RW/RT, ketua + riwayat, jabatan, pegawai, sinkron role | idem |
 | Penduduk | CRUD, detail, mutasi masuk/keluar, impor & ekspor Excel | idem |
+| Persuratan inti | Peta transisi, 10 Action, policy, penomoran ber-lock, tracking atomik, factory riwayat, dan tes; selesai di worktree, belum digabung | `feat/surat-action-status` |
 
 ## Berikutnya (urutan disarankan)
 | No | Cabang | Isi | Bergantung pada |
 |---|---|---|---|
-| 9 | `feat/surat-action-status` | Action transisi status, penomoran surat, tracking append-only, policy surat | Fondasi |
 | 10 | `feat/surat-pengajuan` | Formulir pengajuan 5 jenis (wizard), lampiran privat | 9 |
 | 11 | `feat/surat-antrean` | Antrean RT/RW/Desa, aksi setuju/tolak/teruskan, pelacakan timeline | 9, 10 |
 | 12 | `feat/surat-pdf` | Template cetak per jenis, QR verifikasi | 11 |
@@ -30,10 +30,9 @@ Diperbarui setiap kali satu cabang fitur digabung ke `develop`.
 Kartu Keluarga, Surat Kematian, bantuan sosial, inventaris.
 
 ## Hal yang masih menunggu keputusan desa
-1. Format nomor surat per jenis dan aturan reset tahunan.
-2. Nama jabatan pegawai yang sebenarnya dan siapa penandatangan tiap jenis surat.
-3. Tanda tangan digital/QR atau cetak manual.
-4. Pembagian RT per RW yang sebenarnya (sementara 5 RT per RW).
-5. Batas waktu proses (SLA) per tahap.
-6. Kanal notifikasi (in-app, email, WhatsApp).
-7. Jenis surat tambahan di luar lima jenis awal.
+1. Nama jabatan pegawai yang sebenarnya dan penandatangan spesifik per jenis surat.
+2. Tanda tangan digital/QR atau cetak manual.
+3. Pembagian RT per RW yang sebenarnya (sementara 5 RT per RW).
+4. Batas waktu proses (SLA) per tahap.
+5. Kanal notifikasi (in-app, email, WhatsApp).
+6. Jenis surat tambahan di luar lima jenis awal.

@@ -36,9 +36,17 @@ Daftar aturan yang sudah diputuskan selama pengembangan. **AI wajib mengikuti da
 
 ## Persuratan (sudah ditetapkan di PRD, dikerjakan di Prompt 9+)
 - Status memakai enum `StatusSurat`. Tracking append-only. Header dan tracking berubah bersamaan dalam transaksi.
-- Penolakan dan pembatalan wajib alasan. Pembatalan hanya di `draft`, `menunggu_rt`, `menunggu_rw`.
+- Peta transisi menjadi satu sumber kebenaran untuk Action. Setiap transisi mengunci baris surat, membaca ulang status, dan menulis header serta tracking secara atomik.
+- Penolakan dan pembatalan wajib alasan. Pembatalan pemilik diizinkan pada `draft`, `menunggu_rt`, `menunggu_rw`, dan `perlu_perbaikan`.
+- Pengajuan ulang setelah penolakan kembali ke RT dan mengulang rantai persetujuan.
+- Petugas tidak boleh memproses surat bila ia pemohon atau penduduk tujuan. Administrator tidak pernah memproses surat. Pengguna multi-role mendapat gabungan cakupan, tetapi masa jabatan ketua harus sedang berlaku.
+- Semua pengguna berizin `surat.proses-desa` yang memiliki penugasan pegawai aktif dapat memproses tahap Desa. Penerusan ke pegawai aktif dengan jabatan `menerima_surat` hanya catatan penugasan, bukan pembatas akses.
+- Penandatangan default adalah pegawai aktif dengan jabatan Kepala Desa. Saat menyelesaikan, pegawai aktif lain dapat dipilih.
 - Snapshot nama, NIK, penandatangan tidak berubah mengikuti profil terkini.
-- Nomor surat dibuat sekali, aman dari nomor ganda, tidak berubah setelah `selesai`.
+- `no_resi` memakai `WS-` dan 12 karakter acak kriptografis tanpa karakter mirip. `reg_no` memakai `REG/{tahun}/{kode}/{urut 6 digit}`; nomor registrasi dan nomor surat memakai counter terpisah per tahun/kode di `penomoran_surats`.
+- Kode default jenis surat dapat diubah dari Pengaturan: `keterangan=SKT`, `domisili=DOM`, `kelahiran=KEL`, `pindah=PIN`, `nikah=NKH`, `kartu_keluarga=KK`, `kematian=KMT`. Format `no_surat` mengikuti `surat.format_nomor`, default `{urut}/{kode}/{bulan-romawi}/{tahun}`.
+- Nomor surat dibuat sekali, aman dari nomor ganda, dan tidak berubah setelah `selesai`. Pemanggilan ulang `beri_nomor` ketika nomor telah ada tidak mengubah nomor atau menambah tracking.
+- Tracking adalah jejak audit transisi; Action persuratan tidak menulis `activity_log` dan tidak mencatat NIK di log.
 - Lampiran di disk privat, diakses lewat route ber-policy.
 
 ## Data dan keamanan
