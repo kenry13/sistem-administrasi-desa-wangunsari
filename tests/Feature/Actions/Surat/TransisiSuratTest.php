@@ -10,6 +10,7 @@ use App\Actions\Surat\SetujuiSurat;
 use App\Actions\Surat\TerimaSuratDesa;
 use App\Actions\Surat\TeruskanSuratDesa;
 use App\Actions\Surat\TolakSurat;
+use App\Enums\JenisLampiran;
 use App\Enums\JenisSurat;
 use App\Enums\StatusSurat;
 use App\Exceptions\TransisiSuratTidakValid;
@@ -21,20 +22,54 @@ use App\Models\Penduduk;
 use App\Models\Rt;
 use App\Models\Rw;
 use App\Models\Setting;
+use App\Models\Surat\JenisSuratKeterangan;
 use App\Models\Surat\PenomoranSurat;
 use App\Models\Surat\Surat;
+use App\Models\Surat\SuratKeterangan;
+use App\Models\Surat\SuratLampiran;
 use App\Models\Surat\SuratTracking;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\SettingSeeder;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 function seedSuratActions(): void
 {
     app(RolePermissionSeeder::class)->run();
     app(SettingSeeder::class)->run();
+}
+
+function lengkapiSuratUntukPengajuan(Surat $surat): void
+{
+    Storage::fake('private');
+
+    $jenisKeterangan = JenisSuratKeterangan::query()->create([
+        'nama' => 'Surat Keterangan Uji',
+        'is_aktif' => true,
+    ]);
+    SuratKeterangan::query()->create([
+        'surat_id' => $surat->getKey(),
+        'jenis_keterangan_id' => $jenisKeterangan->getKey(),
+        'keperluan' => 'Keperluan pengujian',
+    ]);
+
+    foreach ([JenisLampiran::Ktp, JenisLampiran::Kk] as $jenis) {
+        $path = "surat/{$surat->getKey()}/{$jenis->value}.png";
+        Storage::disk('private')->put($path, 'lampiran uji');
+        SuratLampiran::query()->create([
+            'surat_id' => $surat->getKey(),
+            'jenis' => $jenis,
+            'disk' => 'private',
+            'path' => $path,
+            'nama_asli' => "{$jenis->value}.png",
+            'mime' => 'image/png',
+            'ukuran' => 12,
+            'hash' => hash('sha256', 'lampiran uji'),
+        ]);
+    }
 }
 
 /**
@@ -110,6 +145,7 @@ it('mengajukan surat dengan snapshot pemohon, wilayah, resi, registrasi, dan tra
         'pemohon_nama' => 'Snapshot Lama',
         'pemohon_nik' => '0000000000000000',
     ]);
+    lengkapiSuratUntukPengajuan($surat);
     $this->travelTo(CarbonImmutable::parse('2026-12-10 09:30:00', 'Asia/Jakarta'));
 
     expect($aktor->is_active)->toBeTrue();
@@ -156,6 +192,7 @@ it('menjalankan rantai persetujuan hingga serah terima dan menjaga snapshot', fu
     $ketuaRw = buatKetuaRwSurat($rw);
     $pegawaiDesa = buatPegawaiSurat(true, 'Kepala Desa');
     $surat = Surat::factory()->for($pemohon, 'pemohon')->create();
+    lengkapiSuratUntukPengajuan($surat);
     $namaKepalaDesaSaatSelesai = $pegawaiDesa['penduduk']->nama;
     $this->travelTo(CarbonImmutable::parse('2026-12-10 09:30:00', 'Asia/Jakarta'));
 
@@ -281,6 +318,7 @@ it('menolak klik ganda memakai model usang dan hanya menyimpan satu tracking', f
     $pemohonUser = User::factory()->penduduk()->for($pemohon, 'penduduk')->create();
     $ketuaRt = buatKetuaRtSurat($rt);
     $surat = Surat::factory()->for($pemohon, 'pemohon')->create();
+    lengkapiSuratUntukPengajuan($surat);
     $surat = app(AjukanSurat::class)->handle($pemohonUser, $surat);
     $modelUsang = clone $surat;
 
@@ -333,6 +371,7 @@ it('mengajukan ulang surat perbaikan kembali ke antrean RT', function (): void {
     $surat = Surat::factory()->untukPemohon($pemohon)
         ->perluPerbaikan()
         ->create();
+    lengkapiSuratUntukPengajuan($surat);
 
     $diajukanUlang = app(AjukanUlangSurat::class)->handle($aktor, $surat);
 
@@ -453,6 +492,7 @@ it('mengembalikan header dan counter ketika penulisan tracking gagal', function 
     $pemohon = Penduduk::factory()->create();
     $aktor = User::factory()->penduduk()->for($pemohon, 'penduduk')->create();
     $surat = Surat::factory()->untukPemohon($pemohon)->create();
+    lengkapiSuratUntukPengajuan($surat);
     Event::listen('eloquent.creating: '.SuratTracking::class, function (): void {
         throw new RuntimeException('Simulasi kegagalan tracking');
     });

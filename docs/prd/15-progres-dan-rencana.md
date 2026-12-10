@@ -13,11 +13,11 @@ Diperbarui setiap kali satu cabang fitur digabung ke `develop`.
 | Wilayah & Kepegawaian | RW/RT, ketua + riwayat, jabatan, pegawai, sinkron role | idem |
 | Penduduk | CRUD, detail, mutasi masuk/keluar, impor & ekspor Excel | idem |
 | Persuratan inti | Peta transisi, 10 Action, policy, penomoran ber-lock, tracking atomik, factory riwayat, dan tes; selesai di worktree, belum digabung | `feat/surat-action-status` |
+| Pengajuan surat | Wizard Keterangan dan Domisili, draf, lampiran privat, pembatalan, validasi kelengkapan, dan tes; Kelahiran/Pindah/Nikah belum aktif | `feat/surat-pengajuan` |
 
 ## Berikutnya (urutan disarankan)
 | No | Cabang | Isi | Bergantung pada |
 |---|---|---|---|
-| 10 | `feat/surat-pengajuan` | Formulir pengajuan 5 jenis (wizard), lampiran privat | 9 |
 | 11 | `feat/surat-antrean` | Antrean RT/RW/Desa, aksi setuju/tolak/teruskan, pelacakan timeline | 9, 10 |
 | 12 | `feat/surat-pdf` | Template cetak per jenis, QR verifikasi | 11 |
 | 13 | `feat/notifikasi` | Notifikasi in-app (dan opsional WhatsApp/email) | 11 |

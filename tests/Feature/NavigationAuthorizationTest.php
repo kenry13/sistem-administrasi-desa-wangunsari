@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\RoleKode;
+use App\Models\Penduduk;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 
@@ -94,7 +95,8 @@ it('shows only permitted menu links for each role', function (): void {
 });
 
 it('shows the combined menu and resident mobile navigation for users with multiple roles', function (): void {
-    $user = User::factory()->create();
+    $penduduk = Penduduk::factory()->create();
+    $user = User::factory()->for($penduduk, 'penduduk')->create();
     $user->syncRoles([
         RoleKode::Penduduk->label(),
         RoleKode::RukunTetangga->label(),

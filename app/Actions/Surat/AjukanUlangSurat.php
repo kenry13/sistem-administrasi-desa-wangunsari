@@ -13,7 +13,10 @@ use Illuminate\Support\Facades\Gate;
 
 final readonly class AjukanUlangSurat
 {
-    public function __construct(private PencatatTransisiSurat $pencatat) {}
+    public function __construct(
+        private PencatatTransisiSurat $pencatat,
+        private ValidasiKelengkapanSurat $validasiKelengkapan,
+    ) {}
 
     public function handle(User $aktor, Surat $surat): Surat
     {
@@ -24,7 +27,11 @@ final readonly class AjukanUlangSurat
             function (Surat $suratTerkunci) use ($aktor): void {
                 Gate::forUser($aktor)->authorize('resubmit', $suratTerkunci);
             },
-            static fn (Surat $suratTerkunci, StatusSurat $statusTujuan): array => [],
+            function (Surat $suratTerkunci, StatusSurat $statusTujuan): array {
+                $this->validasiKelengkapan->handle($suratTerkunci);
+
+                return [];
+            },
         );
     }
 }

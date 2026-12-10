@@ -48,6 +48,14 @@ Daftar aturan yang sudah diputuskan selama pengembangan. **AI wajib mengikuti da
 - Nomor surat dibuat sekali, aman dari nomor ganda, dan tidak berubah setelah `selesai`. Pemanggilan ulang `beri_nomor` ketika nomor telah ada tidak mengubah nomor atau menambah tracking.
 - Tracking adalah jejak audit transisi; Action persuratan tidak menulis `activity_log` dan tidak mencatat NIK di log.
 - Lampiran di disk privat, diakses lewat route ber-policy.
+- Pengajuan awal hanya mengaktifkan Surat Keterangan dan Domisili. Kelahiran, Pindah, dan Nikah tetap ditampilkan sebagai belum tersedia sampai tahap berikutnya.
+- Pemilik dapat menghapus draf yang belum pernah diajukan; berkas lampirannya ikut dihapus. Surat yang pernah diajukan hanya dapat dibatalkan sesuai peta transisi.
+- Lampiran hanya dapat diakses pemilik dan petugas RT/RW/Desa yang berwenang pada tahap serta wilayah surat; Administrator tidak dapat mengaksesnya.
+- Surat dapat diajukan untuk diri sendiri atau penduduk aktif lain dengan nomor KK yang sama. Pemeriksaan dilakukan di server.
+- Pemohon dapat menyimpan beberapa draf tanpa batas khusus; daftar surat sendiri menyediakan akses untuk melanjutkannya.
+- Syarat awal di konfigurasi: KTP dan KK wajib untuk Keterangan serta Domisili; PBB opsional untuk Domisili. Persyaratan dapat diubah setelah konfirmasi desa.
+- Kelengkapan bidang detail dan lampiran wajib diverifikasi saat Ajukan/Ajukan Ulang, bukan saat simpan draf.
+- Akun demo Penduduk ditautkan ke penduduk aktif ber-RT dan berbagi nomor KK dengan setidaknya satu anggota aktif lain.
 
 ## Data dan keamanan
 - Data penduduk asli tidak masuk repo, seeder, atau prompt AI.

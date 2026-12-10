@@ -41,6 +41,8 @@ class DemoSeeder extends Seeder
         }
 
         if (User::query()->where('email', self::DEMO_ACCOUNT_EMAILS['administrator'])->exists()) {
+            $this->ensureDemoPendudukFamily();
+
             if ($isLocal) {
                 $this->updateLocalDemoPasswords($localPassword);
 
@@ -62,6 +64,13 @@ class DemoSeeder extends Seeder
             $residents = $rts->take(30)->values()->map(
                 fn (Rt $rt): Penduduk => Penduduk::factory()->for($rt)->create(),
             );
+            Penduduk::factory()
+                ->for($rts->get(2))
+                ->create([
+                    'no_kk' => $residents[2]->no_kk,
+                    'hub_dgn_kk' => 'Anggota Keluarga',
+                    'hub_dgn_kk_urutan' => 2,
+                ]);
             $firstRt = $rts->first();
             $secondRt = $rts->get(1);
             $rw = Rw::query()->findOrFail($secondRt->rw_id);
@@ -160,5 +169,51 @@ class DemoSeeder extends Seeder
                     ])->save();
                 });
         });
+    }
+
+    private function ensureDemoPendudukFamily(): void
+    {
+        $user = User::query()
+            ->where('email', self::DEMO_ACCOUNT_EMAILS['penduduk'])
+            ->first();
+
+        if ($user === null) {
+            return;
+        }
+
+        $penduduk = $user->penduduk;
+        $rt = $penduduk?->rt ?? Rt::query()->first();
+
+        if ($rt === null) {
+            throw new RuntimeException('Jalankan WilayahSeeder sebelum menyiapkan keluarga akun demo Penduduk.');
+        }
+
+        if ($penduduk === null) {
+            $penduduk = Penduduk::factory()->for($rt)->create();
+            $user->forceFill(['penduduk_id' => $penduduk->getKey()])->save();
+        }
+
+        $noKk = $penduduk->no_kk ?? fake('id_ID')->unique()->numerify('################');
+        $penduduk->forceFill([
+            'rt_id' => $rt->getKey(),
+            'no_kk' => $noKk,
+            'status' => 'aktif',
+        ])->save();
+
+        $adaKeluargaAktif = Penduduk::query()
+            ->where('no_kk', $noKk)
+            ->where('status', 'aktif')
+            ->whereKeyNot($penduduk->getKey())
+            ->exists();
+
+        if (! $adaKeluargaAktif) {
+            Penduduk::factory()
+                ->for($rt)
+                ->create([
+                    'no_kk' => $noKk,
+                    'hub_dgn_kk' => 'Anggota Keluarga',
+                    'hub_dgn_kk_urutan' => 2,
+                ]);
+        }
     }
 }
