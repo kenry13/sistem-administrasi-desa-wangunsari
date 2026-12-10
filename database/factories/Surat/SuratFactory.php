@@ -110,6 +110,76 @@ class SuratFactory extends Factory
         ]);
     }
 
+    public function denganRiwayat(): static
+    {
+        return $this->afterCreating(function (Surat $surat): void {
+            $riwayat = match ($surat->status) {
+                StatusSurat::Draft => [StatusSurat::Draft],
+                StatusSurat::MenungguRt => [StatusSurat::Draft, StatusSurat::MenungguRt],
+                StatusSurat::MenungguRw => [
+                    StatusSurat::Draft,
+                    StatusSurat::MenungguRt,
+                    StatusSurat::MenungguRw,
+                ],
+                StatusSurat::MenungguDesa => [
+                    StatusSurat::Draft,
+                    StatusSurat::MenungguRt,
+                    StatusSurat::MenungguRw,
+                    StatusSurat::MenungguDesa,
+                ],
+                StatusSurat::DiprosesDesa => [
+                    StatusSurat::Draft,
+                    StatusSurat::MenungguRt,
+                    StatusSurat::MenungguRw,
+                    StatusSurat::MenungguDesa,
+                    StatusSurat::DiprosesDesa,
+                ],
+                StatusSurat::PerluPerbaikan => [
+                    StatusSurat::Draft,
+                    StatusSurat::MenungguRt,
+                    StatusSurat::MenungguRw,
+                    StatusSurat::MenungguDesa,
+                    StatusSurat::DiprosesDesa,
+                    StatusSurat::PerluPerbaikan,
+                ],
+                StatusSurat::Selesai => [
+                    StatusSurat::Draft,
+                    StatusSurat::MenungguRt,
+                    StatusSurat::MenungguRw,
+                    StatusSurat::MenungguDesa,
+                    StatusSurat::DiprosesDesa,
+                    StatusSurat::Selesai,
+                ],
+                StatusSurat::Diserahkan => [
+                    StatusSurat::Draft,
+                    StatusSurat::MenungguRt,
+                    StatusSurat::MenungguRw,
+                    StatusSurat::MenungguDesa,
+                    StatusSurat::DiprosesDesa,
+                    StatusSurat::Selesai,
+                    StatusSurat::Diserahkan,
+                ],
+                StatusSurat::Dibatalkan => [StatusSurat::Draft, StatusSurat::Dibatalkan],
+            };
+
+            foreach ($riwayat as $index => $status) {
+                $surat->trackings()->create([
+                    'status' => $status,
+                    'keterangan' => $index === 0
+                        ? 'Surat dibuat'
+                        : 'Riwayat '.str_replace('_', ' ', $status->value),
+                    'catatan' => null,
+                    'aktor_id' => null,
+                    'aktor_nama' => 'Data uji',
+                    'aktor_jabatan' => 'Penduduk',
+                    'ke_pegawai_id' => null,
+                    'ke_nama' => null,
+                    'waktu' => now('Asia/Jakarta')->subMinutes(count($riwayat) - $index),
+                ]);
+            }
+        });
+    }
+
     public function keterangan(): static
     {
         return $this->untukJenis(JenisSurat::Keterangan);

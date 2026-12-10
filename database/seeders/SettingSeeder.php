@@ -22,6 +22,13 @@ class SettingSeeder extends Seeder
                 'value' => '{urut}/{kode}/{bulan-romawi}/{tahun}',
                 'group' => 'surat',
             ],
+            'surat.kode.keterangan' => ['value' => 'SKT', 'group' => 'surat'],
+            'surat.kode.domisili' => ['value' => 'DOM', 'group' => 'surat'],
+            'surat.kode.kelahiran' => ['value' => 'KEL', 'group' => 'surat'],
+            'surat.kode.pindah' => ['value' => 'PIN', 'group' => 'surat'],
+            'surat.kode.nikah' => ['value' => 'NKH', 'group' => 'surat'],
+            'surat.kode.kartu_keluarga' => ['value' => 'KK', 'group' => 'surat'],
+            'surat.kode.kematian' => ['value' => 'KMT', 'group' => 'surat'],
         ];
 
         foreach ($settings as $key => $setting) {

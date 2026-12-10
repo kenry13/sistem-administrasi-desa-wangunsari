@@ -7,6 +7,8 @@ use App\Contracts\Kepegawaian\KepegawaianRepositoryInterface;
 use App\Contracts\Pengguna\PenggunaRepositoryInterface;
 use App\Contracts\Penugasan\RolePenugasanRepositoryInterface;
 use App\Contracts\Wilayah\WilayahRepositoryInterface;
+use App\Models\Surat\Surat;
+use App\Policies\SuratPolicy;
 use App\Repositories\Akses\EloquentAksesRepository;
 use App\Repositories\Kepegawaian\EloquentKepegawaianRepository;
 use App\Repositories\Pengguna\EloquentPenggunaRepository;
@@ -16,6 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -39,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::preventLazyLoading(! app()->isProduction());
+        Gate::policy(Surat::class, SuratPolicy::class);
 
         $this->configureDefaults();
     }
