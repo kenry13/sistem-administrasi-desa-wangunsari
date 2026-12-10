@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\RoleKode;
+use App\Enums\StatusPenduduk;
 use App\Models\KetuaRt;
 use App\Models\KetuaRw;
 use App\Models\Surat\Surat;
@@ -226,10 +227,17 @@ it('uses the local demo password and updates existing demo accounts on repeated 
     $rtUser = User::query()->where('email', 'demo-rukun-tetangga@example.test')->firstOrFail();
     $rwUser = User::query()->where('email', 'demo-rukun-warga@example.test')->firstOrFail();
     $desaUser = User::query()->where('email', 'demo-pihak-desa@example.test')->firstOrFail();
+    $pendudukUser = User::query()->where('email', 'demo-penduduk@example.test')->firstOrFail();
     $users = User::query()->get();
 
     expect($users)->toHaveCount(5)
-        ->and(DB::table('penduduks')->count())->toBe(30)
+        ->and(DB::table('penduduks')->count())->toBe(31)
+        ->and($pendudukUser->penduduk->status)->toBe(StatusPenduduk::Aktif)
+        ->and(DB::table('penduduks')
+            ->where('no_kk', $pendudukUser->penduduk->no_kk)
+            ->where('id', '!=', $pendudukUser->penduduk_id)
+            ->where('status', 'aktif')
+            ->exists())->toBeTrue()
         ->and(Surat::query()->distinct('status')->count('status'))->toBe(9)
         ->and($initialOutput.' '.$repeatedOutput)->not->toContain('kata sandi')
         ->and($rtUser->getRoleNames()->all())->toEqualCanonicalizing(['Rukun Tetangga', 'Penduduk'])

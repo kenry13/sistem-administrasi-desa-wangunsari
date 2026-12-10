@@ -20,6 +20,7 @@ final readonly class AjukanSurat
     public function __construct(
         private PencatatTransisiSurat $pencatat,
         private PenomoranSurat $penomoran,
+        private ValidasiKelengkapanSurat $validasiKelengkapan,
     ) {}
 
     public function handle(User $aktor, Surat $surat): Surat
@@ -32,6 +33,8 @@ final readonly class AjukanSurat
                 Gate::forUser($aktor)->authorize('submit', $suratTerkunci);
             },
             function (Surat $suratTerkunci, StatusSurat $statusTujuan): array {
+                $this->validasiKelengkapan->handle($suratTerkunci);
+
                 $pemohon = Penduduk::query()
                     ->lockForUpdate()
                     ->findOrFail($suratTerkunci->pemohon_id);

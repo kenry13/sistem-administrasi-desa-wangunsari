@@ -8,6 +8,8 @@ use App\Contracts\Pengguna\PenggunaRepositoryInterface;
 use App\Contracts\Penugasan\RolePenugasanRepositoryInterface;
 use App\Contracts\Wilayah\WilayahRepositoryInterface;
 use App\Models\Surat\Surat;
+use App\Models\Surat\SuratLampiran;
+use App\Policies\SuratLampiranPolicy;
 use App\Policies\SuratPolicy;
 use App\Repositories\Akses\EloquentAksesRepository;
 use App\Repositories\Kepegawaian\EloquentKepegawaianRepository;
@@ -43,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::preventLazyLoading(! app()->isProduction());
         Gate::policy(Surat::class, SuratPolicy::class);
+        Gate::policy(SuratLampiran::class, SuratLampiranPolicy::class);
 
         $this->configureDefaults();
     }

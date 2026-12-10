@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PendudukSpreadsheetController;
+use App\Http\Controllers\SuratLampiranController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -36,9 +37,13 @@ Route::middleware('auth')->group(function (): void {
             ->middleware('permission:dashboard.lihat')
             ->name('dashboard');
 
-        Route::view('surat/pengajuan', 'pages.placeholder', [
-            'title' => 'Pengajuan Surat',
-        ])->middleware('permission:surat.ajukan')->name('surat.pengajuan');
+        Route::livewire('surat/pengajuan', 'pages::surat.pengajuan')
+            ->middleware('permission:surat.ajukan')
+            ->name('surat.pengajuan');
+
+        Route::get('surat/lampiran/{lampiran}', SuratLampiranController::class)
+            ->middleware('permission:surat.ajukan|surat.proses-rt|surat.proses-rw|surat.proses-desa')
+            ->name('surat.lampiran.tampil');
 
         Route::view('surat/pelacakan', 'pages.placeholder', [
             'title' => 'Pelacakan Surat',
