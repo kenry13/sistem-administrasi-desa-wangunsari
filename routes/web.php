@@ -45,18 +45,19 @@ Route::middleware('auth')->group(function (): void {
             ->middleware('permission:surat.ajukan|surat.proses-rt|surat.proses-rw|surat.proses-desa')
             ->name('surat.lampiran.tampil');
 
-        Route::view('surat/pelacakan', 'pages.placeholder', [
-            'title' => 'Pelacakan Surat',
-        ])->middleware('permission:surat.lihat-sendiri')->name('surat.pelacakan');
+        Route::livewire('surat/pelacakan', 'pages::surat.pelacakan')
+            ->middleware('permission:surat.lihat-sendiri')
+            ->name('surat.pelacakan');
 
-        Route::view('surat/antrean', 'pages.placeholder', [
-            'title' => 'Antrean Surat',
-        ])->middleware('permission:surat.proses-rt|surat.proses-rw|surat.proses-desa')
+        Route::livewire('surat/antrean', 'pages::surat.antrean')
+            ->middleware('permission:surat.proses-rt|surat.proses-rw|surat.proses-desa')
             ->name('surat.antrean');
 
         Route::view('surat/arsip', 'pages.placeholder', [
             'title' => 'Arsip Surat',
         ])->middleware('permission:surat.arsip')->name('surat.arsip');
+
+        Route::livewire('surat/{surat}', 'pages::surat.detail')->name('surat.show');
 
         Route::livewire('penduduk', 'pages::penduduk.index')
             ->middleware('permission:penduduk.lihat')

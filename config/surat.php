@@ -4,6 +4,7 @@ use App\Enums\JenisLampiran;
 
 return [
     'private_disk' => 'private',
+    'sla_hari_kerja' => 2,
     'jenis' => [
         'keterangan' => [
             'label' => 'Surat Keterangan',

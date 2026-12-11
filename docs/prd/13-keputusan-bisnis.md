@@ -25,7 +25,7 @@ Daftar aturan yang sudah diputuskan selama pengembangan. **AI wajib mengikuti da
 - Mutasi masuk: bisa membuat penduduk baru **atau** menautkan penduduk yang sudah ada.
 - Mutasi keluar: peringatan + konfirmasi bila ada akun, jabatan, atau surat berjalan. Surat tidak dibatalkan otomatis.
 - Status pindah atau meninggal: akun dinonaktifkan, penugasan aktif diakhiri, role disinkronkan.
-- NIK penuh hanya terlihat oleh pemegang `penduduk.kelola`. Setiap tampilan NIK penuh dicatat di log (tanpa menyimpan NIK).
+- Pada halaman data penduduk, NIK penuh hanya terlihat oleh pemegang `penduduk.kelola` dan setiap tampilan dicatat di log tanpa menyimpan NIK. Di detail surat, NIK snapshot penuh dapat dilihat pegawai Desa aktif yang berwenang dengan `surat.proses-desa`; warga dan petugas RT/RW melihat NIK dimasker. Membuka detail surat tidak dicatat sebagai akses NIK dan log tidak boleh menyimpan NIK.
 
 ## Impor dan ekspor penduduk
 - Pratinjau wajib sebelum impor. NIK yang sudah ada: lewati (default); mode perbarui perlu konfirmasi eksplisit.
@@ -41,6 +41,10 @@ Daftar aturan yang sudah diputuskan selama pengembangan. **AI wajib mengikuti da
 - Pengajuan ulang setelah penolakan kembali ke RT dan mengulang rantai persetujuan.
 - Petugas tidak boleh memproses surat bila ia pemohon atau penduduk tujuan. Administrator tidak pernah memproses surat. Pengguna multi-role mendapat gabungan cakupan, tetapi masa jabatan ketua harus sedang berlaku.
 - Semua pengguna berizin `surat.proses-desa` yang memiliki penugasan pegawai aktif dapat memproses tahap Desa. Penerusan ke pegawai aktif dengan jabatan `menerima_surat` hanya catatan penugasan, bukan pembatas akses.
+- Antrean RT hanya berisi `menunggu_rt`, RW hanya `menunggu_rw`, dan Desa berisi `menunggu_desa` serta `diproses_desa`. Data RT/RW mengikuti cakupan `Surat::untukPengguna` dan masa jabatan aktif; akun multi-role melihat gabungan tahapnya. Surat milik petugas atau yang ditujukan kepadanya tidak masuk antrean, tetapi tetap dapat dilihat melalui Pelacakan.
+- Detail surat dapat dilihat pemohon/penduduk tujuan, petugas RT/RW yang berwenang atas tahap dan wilayah surat, serta pegawai Desa aktif berizin. Administrator tidak dapat membuka detail surat atau lampirannya. Petugas melihat nama dan jabatan pelaku di timeline; warga hanya melihat jabatan.
+- Penanda SLA antrean menggunakan ambang 2 hari kerja (Senin–Jumat), hanya sebagai informasi visual dan tidak mengubah status. Daftar tidak memperbarui otomatis; pengguna memakai tombol Segarkan.
+- Warga dapat melacak surat yang diajukan maupun yang ditujukan kepadanya, dengan pencarian resi yang tetap dibatasi pada surat miliknya. Arsip dan unduh PDF tidak termasuk tahap ini; surat selesai/diserahkan memberi informasi untuk diambil di kantor desa.
 - Penandatangan default adalah pegawai aktif dengan jabatan Kepala Desa. Saat menyelesaikan, pegawai aktif lain dapat dipilih.
 - Snapshot nama, NIK, penandatangan tidak berubah mengikuti profil terkini.
 - `no_resi` memakai `WS-` dan 12 karakter acak kriptografis tanpa karakter mirip. `reg_no` memakai `REG/{tahun}/{kode}/{urut 6 digit}`; nomor registrasi dan nomor surat memakai counter terpisah per tahun/kode di `penomoran_surats`.

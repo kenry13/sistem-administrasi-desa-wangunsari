@@ -8,6 +8,8 @@ use App\Enums\RoleKode;
 use App\Enums\StatusSurat;
 use App\Models\KetuaRt;
 use App\Models\KetuaRw;
+use App\Models\Pegawai;
+use App\Models\PegawaiJabatan;
 use App\Models\Penduduk;
 use App\Models\Rt;
 use App\Models\Rw;
@@ -42,6 +44,7 @@ class DemoSeeder extends Seeder
 
         if (User::query()->where('email', self::DEMO_ACCOUNT_EMAILS['administrator'])->exists()) {
             $this->ensureDemoPendudukFamily();
+            $this->ensureDemoSuratWorkflow();
 
             if ($isLocal) {
                 $this->updateLocalDemoPasswords($localPassword);
@@ -154,6 +157,8 @@ class DemoSeeder extends Seeder
         foreach ($passwords as $email => $password) {
             $this->command?->line("Akun demo {$email} - kata sandi: {$password}");
         }
+
+        $this->ensureDemoSuratWorkflow();
     }
 
     private function updateLocalDemoPasswords(string $password): void
@@ -214,6 +219,201 @@ class DemoSeeder extends Seeder
                     'hub_dgn_kk' => 'Anggota Keluarga',
                     'hub_dgn_kk_urutan' => 2,
                 ]);
+        }
+    }
+
+    private function ensureDemoSuratWorkflow(): void
+    {
+        $ketuaRtUser = User::query()
+            ->where('email', self::DEMO_ACCOUNT_EMAILS['rukun_tetangga'])
+            ->first();
+        $ketuaRwUser = User::query()
+            ->where('email', self::DEMO_ACCOUNT_EMAILS['rukun_warga'])
+            ->first();
+        $pihakDesaUser = User::query()
+            ->where('email', self::DEMO_ACCOUNT_EMAILS['pihak_desa'])
+            ->first();
+
+        if (
+            $ketuaRtUser?->penduduk_id === null
+            || $ketuaRwUser?->penduduk_id === null
+            || $pihakDesaUser?->penduduk_id === null
+        ) {
+            return;
+        }
+
+        $tanggalHariIni = now('Asia/Jakarta')->toDateString();
+        $ketuaRt = KetuaRt::query()
+            ->with('rt.rw')
+            ->where('penduduk_id', $ketuaRtUser->penduduk_id)
+            ->where('is_aktif', true)
+            ->where(function ($query) use ($tanggalHariIni): void {
+                $query->whereNull('mulai')->orWhereDate('mulai', '<=', $tanggalHariIni);
+            })
+            ->where(function ($query) use ($tanggalHariIni): void {
+                $query->whereNull('selesai')->orWhereDate('selesai', '>=', $tanggalHariIni);
+            })
+            ->first();
+        $ketuaRw = KetuaRw::query()
+            ->with('rw')
+            ->where('penduduk_id', $ketuaRwUser->penduduk_id)
+            ->where('is_aktif', true)
+            ->where(function ($query) use ($tanggalHariIni): void {
+                $query->whereNull('mulai')->orWhereDate('mulai', '<=', $tanggalHariIni);
+            })
+            ->where(function ($query) use ($tanggalHariIni): void {
+                $query->whereNull('selesai')->orWhereDate('selesai', '>=', $tanggalHariIni);
+            })
+            ->first();
+
+        if ($ketuaRt === null || $ketuaRw === null) {
+            return;
+        }
+
+        $jabatanKepalaDesa = PegawaiJabatan::query()
+            ->where('is_kepala_desa', true)
+            ->firstOrFail();
+        $pegawaiDesa = Pegawai::query()->updateOrCreate(
+            ['penduduk_id' => $pihakDesaUser->penduduk_id],
+            [
+                'jabatan_id' => $jabatanKepalaDesa->getKey(),
+                'is_aktif' => true,
+            ],
+        );
+
+        $pegawaiTujuan = Pegawai::query()
+            ->where('is_aktif', true)
+            ->where('penduduk_id', '!=', $pegawaiDesa->penduduk_id)
+            ->whereHas('jabatan', fn ($query) => $query->where('menerima_surat', true))
+            ->first();
+
+        if ($pegawaiTujuan === null) {
+            $jabatanPenerima = PegawaiJabatan::query()
+                ->where('menerima_surat', true)
+                ->where('is_kepala_desa', false)
+                ->first() ?? $jabatanKepalaDesa;
+            $pendudukTujuan = Penduduk::query()
+                ->whereKeyNot($pegawaiDesa->penduduk_id)
+                ->whereNotIn('id', Pegawai::query()->select('penduduk_id'))
+                ->first();
+
+            if ($pendudukTujuan === null) {
+                $rtUntukPegawai = Rt::query()->firstOrFail();
+                $pendudukTujuan = Penduduk::factory()->for($rtUntukPegawai)->create();
+            }
+
+            $pegawaiTujuan = Pegawai::query()->updateOrCreate(
+                ['penduduk_id' => $pendudukTujuan->getKey()],
+                [
+                    'jabatan_id' => $jabatanPenerima->getKey(),
+                    'is_aktif' => true,
+                ],
+            );
+        }
+
+        $rtUntukRw = Rt::query()
+            ->where('rw_id', $ketuaRw->rw_id)
+            ->orderBy('nomor')
+            ->firstOrFail();
+
+        $this->ensureQueueSamples(
+            'rt_id',
+            $ketuaRt->rt_id,
+            $ketuaRt->rt,
+            [StatusSurat::MenungguRt],
+            $ketuaRtUser->penduduk_id,
+        );
+        $this->ensureQueueSamples(
+            'rw_id',
+            $ketuaRw->rw_id,
+            $rtUntukRw,
+            [StatusSurat::MenungguRw],
+            $ketuaRwUser->penduduk_id,
+        );
+        $this->ensureQueueSamples(
+            'rw_id',
+            $ketuaRw->rw_id,
+            $rtUntukRw,
+            [StatusSurat::MenungguDesa, StatusSurat::DiprosesDesa],
+            $ketuaRwUser->penduduk_id,
+        );
+
+        $suratPetugas = Surat::query()
+            ->where('pemohon_id', $ketuaRtUser->penduduk_id)
+            ->where('status', StatusSurat::MenungguRt)
+            ->first();
+
+        if ($suratPetugas === null) {
+            $suratPetugas = Surat::factory()
+                ->untukPemohon($ketuaRtUser->penduduk)
+                ->menungguRt()
+                ->denganRiwayat()
+                ->create(['diajukan_at' => now('Asia/Jakarta')]);
+        }
+
+        $suratDitugaskan = Surat::query()
+            ->where('rw_id', $ketuaRw->rw_id)
+            ->where('status', StatusSurat::DiprosesDesa)
+            ->whereHas('trackings', fn ($query) => $query->where('ke_pegawai_id', $pegawaiTujuan->getKey()))
+            ->first();
+
+        if ($suratDitugaskan === null) {
+            $suratDitugaskan = Surat::query()
+                ->where('rw_id', $ketuaRw->rw_id)
+                ->where('status', StatusSurat::DiprosesDesa)
+                ->first();
+        }
+
+        if (
+            $suratDitugaskan !== null
+            && ! $suratDitugaskan->trackings()->where('ke_pegawai_id', $pegawaiTujuan->getKey())->exists()
+        ) {
+            $suratDitugaskan->trackings()->create([
+                'status' => StatusSurat::DiprosesDesa,
+                'keterangan' => 'Diteruskan kepada pegawai',
+                'catatan' => null,
+                'aktor_id' => $pihakDesaUser->getKey(),
+                'aktor_nama' => $pihakDesaUser->penduduk->nama,
+                'aktor_jabatan' => $jabatanKepalaDesa->nama,
+                'ke_pegawai_id' => $pegawaiTujuan->getKey(),
+                'ke_nama' => $pegawaiTujuan->penduduk()->value('nama'),
+                'waktu' => now('Asia/Jakarta'),
+            ]);
+        }
+    }
+
+    /**
+     * @param  list<StatusSurat>  $statuses
+     */
+    private function ensureQueueSamples(
+        string $scopeColumn,
+        int $scopeId,
+        Rt $rt,
+        array $statuses,
+        int $excludedPendudukId,
+    ): void {
+        foreach ($statuses as $status) {
+            $jumlah = Surat::query()
+                ->where($scopeColumn, $scopeId)
+                ->where('status', $status)
+                ->where('pemohon_id', '!=', $excludedPendudukId)
+                ->where(function ($query) use ($excludedPendudukId): void {
+                    $query->whereNull('untuk_penduduk_id')
+                        ->orWhere('untuk_penduduk_id', '!=', $excludedPendudukId);
+                })
+                ->count();
+
+            for ($index = $jumlah; $index < 2; $index++) {
+                $pemohon = Penduduk::factory()->for($rt)->create();
+
+                Surat::factory()
+                    ->untukPemohon($pemohon)
+                    ->status($status)
+                    ->denganRiwayat()
+                    ->create([
+                        'diajukan_at' => now('Asia/Jakarta')->subDays(3),
+                    ]);
+            }
         }
     }
 }

@@ -18,6 +18,32 @@ final class SuratPolicy
 {
     public function __construct(private readonly PetaTransisiSurat $peta) {}
 
+    public function view(User $user, Surat $surat): bool
+    {
+        if (! $user->is_active || $user->hasRole(RoleKode::Administrator->label())) {
+            return false;
+        }
+
+        if (
+            $user->can('surat.lihat-sendiri')
+            && $user->penduduk_id !== null
+            && in_array($user->penduduk_id, [$surat->pemohon_id, $surat->untuk_penduduk_id], true)
+        ) {
+            return true;
+        }
+
+        if (
+            $user->hasRole(RoleKode::PihakDesa->label())
+            && $user->can('surat.proses-desa')
+            && $this->isPegawaiAktif($user)
+        ) {
+            return true;
+        }
+
+        return $this->canProcess($user, $surat, AksiSurat::Setujui)
+            || $this->canProcess($user, $surat, AksiSurat::Tolak);
+    }
+
     public function submit(User $user, Surat $surat): bool
     {
         return $this->canOwnerAct($user, $surat, AksiSurat::Ajukan, 'surat.ajukan');

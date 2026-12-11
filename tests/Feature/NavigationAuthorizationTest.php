@@ -148,5 +148,5 @@ it('accepts any of the queue permissions for the shared queue route', function (
     $this->actingAs($user)
         ->get(route('surat.antrean'))
         ->assertOk()
-        ->assertSee('Fitur ini sedang dikembangkan');
+        ->assertSee('Tidak ada surat menunggu');
 });
