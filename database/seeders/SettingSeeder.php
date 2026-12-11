@@ -13,11 +13,14 @@ class SettingSeeder extends Seeder
     {
         $settings = [
             'desa.nama' => ['value' => 'Wangunsari', 'group' => 'desa'],
-            'desa.kecamatan' => ['value' => '[PLACEHOLDER: isi nama kecamatan]', 'group' => 'desa'],
-            'desa.kabupaten' => ['value' => '[PLACEHOLDER: isi nama kabupaten]', 'group' => 'desa'],
-            'desa.provinsi' => ['value' => '[PLACEHOLDER: isi nama provinsi]', 'group' => 'desa'],
-            'desa.kode_pos' => ['value' => '[PLACEHOLDER: isi kode pos]', 'group' => 'desa'],
-            'desa.alamat' => ['value' => '[PLACEHOLDER: isi alamat kantor desa]', 'group' => 'desa'],
+            'desa.kecamatan' => ['value' => null, 'group' => 'desa'],
+            'desa.kabupaten' => ['value' => null, 'group' => 'desa'],
+            'desa.provinsi' => ['value' => null, 'group' => 'desa'],
+            'desa.kode_pos' => ['value' => null, 'group' => 'desa'],
+            'desa.alamat' => ['value' => null, 'group' => 'desa'],
+            'desa.telepon' => ['value' => null, 'group' => 'desa'],
+            'desa.email' => ['value' => null, 'group' => 'desa'],
+            'desa.logo' => ['value' => null, 'group' => 'desa'],
             'surat.format_nomor' => [
                 'value' => '{urut}/{kode}/{bulan-romawi}/{tahun}',
                 'group' => 'surat',
@@ -32,7 +35,7 @@ class SettingSeeder extends Seeder
         ];
 
         foreach ($settings as $key => $setting) {
-            Setting::query()->updateOrCreate(['key' => $key], $setting);
+            Setting::query()->firstOrCreate(['key' => $key], $setting);
         }
     }
 }

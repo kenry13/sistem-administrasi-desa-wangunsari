@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Surat;
 
 use App\Enums\JenisSurat;
-use App\Models\Setting;
 use App\Models\Surat\PenomoranSurat as PenomoranSuratModel;
+use App\Services\Pengaturan\PengaturanDesa;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -25,6 +25,8 @@ final readonly class PenomoranSurat
         'kematian' => 'KMT',
     ];
 
+    public function __construct(private PengaturanDesa $pengaturanDesa) {}
+
     public function nomorRegistrasi(JenisSurat $jenis, int $tahun): string
     {
         $kode = $this->kode($jenis);
@@ -37,28 +39,43 @@ final readonly class PenomoranSurat
     {
         $kode = $this->kode($jenis);
         $urut = $this->urut($tahun, $kode);
-        $format = Setting::query()->where('key', 'surat.format_nomor')->value('value')
+        $format = $this->pengaturanDesa->get('surat.format_nomor')
             ?: '{urut}/{kode}/{bulan-romawi}/{tahun}';
 
-        $nomor = strtr($format, [
+        return $this->formatNomor($format, $kode, $urut, $tahun, $bulan);
+    }
+
+    public function formatNomor(string $format, string $kode, int $urut, int $tahun, int $bulan): string
+    {
+        if (! str_contains($format, '{urut}')) {
+            throw ValidationException::withMessages([
+                'format_nomor' => 'Format nomor surat wajib memuat {urut}.',
+            ]);
+        }
+
+        $formatTanpaPlaceholderValid = str_replace(
+            ['{urut}', '{kode}', '{bulan-romawi}', '{tahun}'],
+            '',
+            $format,
+        );
+
+        if (str_contains($formatTanpaPlaceholderValid, '{') || str_contains($formatTanpaPlaceholderValid, '}')) {
+            throw ValidationException::withMessages([
+                'format_nomor' => 'Format nomor surat memuat placeholder yang tidak dikenal.',
+            ]);
+        }
+
+        return strtr($format, [
             '{urut}' => (string) $urut,
             '{kode}' => $kode,
             '{bulan-romawi}' => $this->bulanRomawi($bulan),
             '{tahun}' => (string) $tahun,
         ]);
-
-        if (preg_match('/\{[^}]+\}/', $nomor) === 1) {
-            throw ValidationException::withMessages([
-                'format_nomor' => 'Format nomor surat berisi penanda yang tidak dikenal.',
-            ]);
-        }
-
-        return $nomor;
     }
 
     private function kode(JenisSurat $jenis): string
     {
-        return Setting::query()->where('key', 'surat.kode.'.$jenis->value)->value('value')
+        return $this->pengaturanDesa->get('surat.kode.'.$jenis->value)
             ?: self::KODE_DEFAULT[$jenis->value];
     }
 

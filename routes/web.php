@@ -95,9 +95,9 @@ Route::middleware('auth')->group(function (): void {
             ->middleware('permission:wilayah.kelola')
             ->name('wilayah.index');
 
-        Route::view('pengaturan', 'pages.placeholder', [
-            'title' => 'Pengaturan',
-        ])->middleware('permission:pengaturan.kelola')->name('pengaturan.index');
+        Route::livewire('pengaturan', 'pages::settings.pengaturan-desa')
+            ->middleware('permission:pengaturan.kelola')
+            ->name('pengaturan.index');
 
         Route::view('laporan', 'pages.placeholder', [
             'title' => 'Laporan',

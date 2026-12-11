@@ -29,6 +29,7 @@ use App\Models\Surat\SuratKeterangan;
 use App\Models\Surat\SuratLampiran;
 use App\Models\Surat\SuratTracking;
 use App\Models\User;
+use App\Services\Pengaturan\PengaturanDesa;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\SettingSeeder;
@@ -448,6 +449,7 @@ it('mengalokasikan nomor sesuai format, berurutan, reset tahunan, dan idempoten'
     expect($suratTahunBaru->no_surat)->toBe('1/SKT/I/2027');
 
     Setting::query()->where('key', 'surat.format_nomor')->update(['value' => '{kode}-{urut}-{tahun}']);
+    app(PengaturanDesa::class)->forgetCache();
     $suratFormatKustom = Surat::factory()->untukJenis(JenisSurat::Keterangan)->diprosesDesa()->create();
     $suratFormatKustom = $action->handle($pegawaiDesa['user'], $suratFormatKustom);
 
