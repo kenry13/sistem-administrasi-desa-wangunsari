@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PendudukSpreadsheetController;
 use App\Http\Controllers\SuratLampiranController;
+use App\Http\Controllers\SuratPdfController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -53,9 +54,9 @@ Route::middleware('auth')->group(function (): void {
             ->middleware('permission:surat.proses-rt|surat.proses-rw|surat.proses-desa')
             ->name('surat.antrean');
 
-        Route::view('surat/arsip', 'pages.placeholder', [
-            'title' => 'Arsip Surat',
-        ])->middleware('permission:surat.arsip')->name('surat.arsip');
+        Route::livewire('surat/arsip', 'pages::surat.arsip')->name('surat.arsip');
+
+        Route::get('surat/{surat}/pdf', SuratPdfController::class)->name('surat.pdf');
 
         Route::livewire('surat/{surat}', 'pages::surat.detail')->name('surat.show');
 

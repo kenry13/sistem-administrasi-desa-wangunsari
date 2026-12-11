@@ -28,7 +28,8 @@ Sub-jabatan Pihak Desa (kades, sekdes, kaur, staf) ditangani lewat jabatan pegaw
 | Teruskan antarpegawai | – | – | – | ✓ | – |
 | Beri nomor surat | – | – | – | ✓ | – |
 | Selesaikan & serahkan | – | – | – | ✓ | – |
-| Cetak PDF | ✓ (selesai) | – | – | ✓ | ✓ |
+| Lihat arsip surat | – | – | – | ✓ (Pihak Desa aktif, `surat.arsip`) | ✓ (`surat.arsip`; tanpa syarat pegawai aktif) |
+| Cetak/unduh PDF | – | – | – | ✓ (surat selesai/diserahkan, `no_surat` terisi; bukan milik/tujuan petugas) | ✓ (surat selesai/diserahkan, `no_surat` terisi; tanpa syarat pegawai aktif) |
 | Kelola penduduk | – | – | – | ✓ | ✓ |
 | Kelola pegawai, RT/RW | – | – | – | – | ✓ |
 | Kelola pengguna & akses | – | – | – | – | ✓ |
@@ -38,7 +39,8 @@ Sub-jabatan Pihak Desa (kades, sekdes, kaur, staf) ditangani lewat jabatan pegaw
 - Akun perangkat desa dibuat Admin (tidak ada registrasi publik).
 - Penduduk terhubung ke satu record `penduduks` agar data pemohon terisi otomatis.
 - Semua perubahan role/izin dicatat di log audit.
-- Admin tidak ikut menyetujui surat (pemisahan tugas); bisa diubah bila desa meminta.
+- Role Administrator tidak memberi izin memproses surat (pemisahan tugas). Akun multi-role Pihak Desa/RT/RW dengan penugasan aktif dan izin tahap dapat memproses melalui role penugasannya; Admin murni tidak dapat memproses.
+- Arsip surat dan unduh PDF tersedia untuk Pihak Desa aktif berizin serta Administrator berizin; Administrator tidak memerlukan penugasan pegawai. Detail untuk Admin murni baca-saja dengan NIK dimasker, dan lampiran tetap tidak dapat dibuka.
 
 ## 5. Pertanyaan terbuka
 - Bolehkah Desa menolak/mengembalikan surat ke RT/RW atau hanya ke Penduduk?

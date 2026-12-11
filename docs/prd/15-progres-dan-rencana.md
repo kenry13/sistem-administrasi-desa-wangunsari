@@ -19,7 +19,7 @@ Diperbarui setiap kali satu cabang fitur digabung ke `develop`.
 ## Berikutnya (urutan disarankan)
 | No | Cabang | Isi | Bergantung pada |
 |---|---|---|---|
-| 12 | `feat/surat-pdf` | Template cetak per jenis, QR verifikasi | 11 |
+| 12 | `feat/surat-pdf-arsip` | PDF on-demand Keterangan/Domisili dan Arsip Surat untuk Pihak Desa aktif serta Admin; detail Admin baca-saja, pemrosesan mengikuti role/penugasan aktif; QR dan jenis lain belum didukung | 11 |
 | 13 | `feat/notifikasi` | Notifikasi in-app (dan opsional WhatsApp/email) | 11 |
 | 14 | `feat/laporan` | Rekap surat dan penduduk, ekspor | 11 |
 | 15 | `feat/pengaturan-desa` | Profil desa, format nomor surat, penandatangan | 9 |

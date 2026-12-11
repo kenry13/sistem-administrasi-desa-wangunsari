@@ -216,7 +216,7 @@ new #[Title('Akses Pengguna')] class extends Component {
                         @endforeach
                     </flux:select>
                 </div>
-                <flux:text class="text-sm">Izin Administrator untuk memproses surat selalu terkunci.</flux:text>
+                <flux:text class="text-sm">Izin memproses surat untuk role Administrator selalu terkunci; izin arsip dapat diatur.</flux:text>
             </div>
 
             <div class="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">

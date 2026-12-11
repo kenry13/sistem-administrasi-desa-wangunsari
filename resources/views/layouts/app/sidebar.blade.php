@@ -71,7 +71,7 @@
                             </flux:sidebar.item>
                         @endcanany
 
-                        @can('surat.arsip')
+                        @can('viewAny', \App\Models\Surat\Surat::class)
                             <flux:sidebar.item
                                 icon="archive-box"
                                 data-menu-route="surat.arsip"

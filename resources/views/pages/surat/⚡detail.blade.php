@@ -260,10 +260,13 @@ new #[Title('Detail Surat')] class extends Component
 
     public function untukWarga(): bool
     {
-        return in_array($this->aktor()->penduduk_id, [
-            $this->surat->pemohon_id,
-            $this->surat->untuk_penduduk_id,
-        ], true);
+        $pendudukId = $this->aktor()->penduduk_id;
+
+        return $pendudukId !== null
+            && in_array($pendudukId, [
+                $this->surat->pemohon_id,
+                $this->surat->untuk_penduduk_id,
+            ], true);
     }
 
     public function ditugaskanKeAktor(SuratTracking $tracking): bool
@@ -283,6 +286,7 @@ new #[Title('Detail Surat')] class extends Component
             'tahapAktif' => $this->statusTahapAktif($this->surat->status),
             'alasanPerbaikan' => $this->alasanPerbaikan(),
             'untukWarga' => $this->untukWarga(),
+            'administrator' => $this->aktor()->hasRole(RoleKode::Administrator->label()),
             'bolehMelihatLampiran' => $this->bolehMelihatLampiran(),
         ]);
     }
@@ -431,6 +435,8 @@ new #[Title('Detail Surat')] class extends Component
                     <flux:breadcrumbs.item :href="route('dashboard')">Beranda</flux:breadcrumbs.item>
                     @if ($untukWarga)
                         <flux:breadcrumbs.item :href="route('surat.pelacakan')">Pelacakan Surat</flux:breadcrumbs.item>
+                    @elseif ($administrator)
+                        <flux:breadcrumbs.item :href="route('surat.arsip')">Arsip Surat</flux:breadcrumbs.item>
                     @else
                         <flux:breadcrumbs.item :href="route('surat.antrean')">Antrean Surat</flux:breadcrumbs.item>
                     @endif
@@ -659,96 +665,106 @@ new #[Title('Detail Surat')] class extends Component
         </flux:card>
     </section>
 
-    <flux:modal wire:model.self="showApprovalModal" class="max-w-lg">
-        <div class="space-y-5">
-            <div class="space-y-1">
-                <flux:heading level="2">Setujui surat?</flux:heading>
-                <flux:text>Surat akan diteruskan ke tahap berikutnya.</flux:text>
+    @can('approve', $surat)
+        <flux:modal wire:model.self="showApprovalModal" class="max-w-lg">
+            <div class="space-y-5">
+                <div class="space-y-1">
+                    <flux:heading level="2">Setujui surat?</flux:heading>
+                    <flux:text>Surat akan diteruskan ke tahap berikutnya.</flux:text>
+                </div>
+                <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <flux:button type="button" variant="ghost" class="min-h-11" wire:click="$set('showApprovalModal', false)">Kembali</flux:button>
+                    <flux:button type="button" variant="primary" class="min-h-11" wire:click="setujui" wire:loading.attr="disabled">Ya, setujui</flux:button>
+                </div>
             </div>
-            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <flux:button type="button" variant="ghost" class="min-h-11" wire:click="$set('showApprovalModal', false)">Kembali</flux:button>
-                <flux:button type="button" variant="primary" class="min-h-11" wire:click="setujui" wire:loading.attr="disabled">Ya, setujui</flux:button>
-            </div>
-        </div>
-    </flux:modal>
+        </flux:modal>
+    @endcan
 
-    <flux:modal wire:model.self="showRejectModal" class="max-w-lg">
-        <form wire:submit="tolak" class="space-y-5">
-            <div class="space-y-1">
-                <flux:heading level="2">Tolak surat?</flux:heading>
-                <flux:text>Alasan wajib diisi dan akan ditampilkan kepada pemohon.</flux:text>
-            </div>
-            <flux:textarea wire:model="form.alasan" label="Alasan penolakan" rows="3" required />
-            @error('form.alasan')<flux:error name="form.alasan" />@enderror
-            @error('alasan')<flux:error name="alasan" />@enderror
-            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <flux:button type="button" variant="ghost" class="min-h-11" wire:click="$set('showRejectModal', false)">Kembali</flux:button>
-                <flux:button type="submit" variant="danger" class="min-h-11" wire:loading.attr="disabled">Tolak surat</flux:button>
-            </div>
-        </form>
-    </flux:modal>
+    @can('reject', $surat)
+        <flux:modal wire:model.self="showRejectModal" class="max-w-lg">
+            <form wire:submit="tolak" class="space-y-5">
+                <div class="space-y-1">
+                    <flux:heading level="2">Tolak surat?</flux:heading>
+                    <flux:text>Alasan wajib diisi dan akan ditampilkan kepada pemohon.</flux:text>
+                </div>
+                <flux:textarea wire:model="form.alasan" label="Alasan penolakan" rows="3" required />
+                @error('form.alasan')<flux:error name="form.alasan" />@enderror
+                @error('alasan')<flux:error name="alasan" />@enderror
+                <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <flux:button type="button" variant="ghost" class="min-h-11" wire:click="$set('showRejectModal', false)">Kembali</flux:button>
+                    <flux:button type="submit" variant="danger" class="min-h-11" wire:loading.attr="disabled">Tolak surat</flux:button>
+                </div>
+            </form>
+        </flux:modal>
+    @endcan
 
-    <flux:modal wire:model.self="showForwardModal" class="max-w-lg">
-        <form wire:submit="teruskan" class="space-y-5">
-            <div class="space-y-1">
-                <flux:heading level="2">Teruskan surat</flux:heading>
-                <flux:text>Surat tetap dapat diakses semua petugas Desa yang berwenang.</flux:text>
-            </div>
-            <flux:field>
-                <flux:label>Pegawai tujuan</flux:label>
-                <flux:select wire:model="form.pegawaiTujuanId" required>
-                    <option value="">Pilih pegawai</option>
-                    @foreach ($pegawaiAktif->filter(fn ($pegawai) => $pegawai->jabatan->menerima_surat) as $pegawai)
-                        <option value="{{ $pegawai->id }}">{{ $pegawai->penduduk->nama }} — {{ $pegawai->jabatan->nama }}</option>
-                    @endforeach
-                </flux:select>
-                <flux:error name="form.pegawaiTujuanId" />
-            </flux:field>
-            @error('pegawai_tujuan')<flux:error name="pegawai_tujuan" />@enderror
-            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <flux:button type="button" variant="ghost" class="min-h-11" wire:click="$set('showForwardModal', false)">Kembali</flux:button>
-                <flux:button type="submit" variant="primary" class="min-h-11" wire:loading.attr="disabled">Teruskan</flux:button>
-            </div>
-        </form>
-    </flux:modal>
+    @can('forwardAtVillage', $surat)
+        <flux:modal wire:model.self="showForwardModal" class="max-w-lg">
+            <form wire:submit="teruskan" class="space-y-5">
+                <div class="space-y-1">
+                    <flux:heading level="2">Teruskan surat</flux:heading>
+                    <flux:text>Surat tetap dapat diakses semua petugas Desa yang berwenang.</flux:text>
+                </div>
+                <flux:field>
+                    <flux:label>Pegawai tujuan</flux:label>
+                    <flux:select wire:model="form.pegawaiTujuanId" required>
+                        <option value="">Pilih pegawai</option>
+                        @foreach ($pegawaiAktif->filter(fn ($pegawai) => $pegawai->jabatan->menerima_surat) as $pegawai)
+                            <option value="{{ $pegawai->id }}">{{ $pegawai->penduduk->nama }} — {{ $pegawai->jabatan->nama }}</option>
+                        @endforeach
+                    </flux:select>
+                    <flux:error name="form.pegawaiTujuanId" />
+                </flux:field>
+                @error('pegawai_tujuan')<flux:error name="pegawai_tujuan" />@enderror
+                <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <flux:button type="button" variant="ghost" class="min-h-11" wire:click="$set('showForwardModal', false)">Kembali</flux:button>
+                    <flux:button type="submit" variant="primary" class="min-h-11" wire:loading.attr="disabled">Teruskan</flux:button>
+                </div>
+            </form>
+        </flux:modal>
+    @endcan
 
-    <flux:modal wire:model.self="showCompleteModal" class="max-w-lg">
-        <form wire:submit="selesaikan" class="space-y-5">
-            <div class="space-y-1">
-                <flux:heading level="2">Selesaikan surat?</flux:heading>
-                <flux:text>Surat harus sudah memiliki nomor sebelum diselesaikan.</flux:text>
-            </div>
-            <flux:field>
-                <flux:label>Penandatangan</flux:label>
-                <flux:select wire:model="form.penandatanganId">
-                    <option value="">Gunakan Kepala Desa aktif</option>
-                    @foreach ($pegawaiAktif as $pegawai)
-                        <option value="{{ $pegawai->id }}">{{ $pegawai->penduduk->nama }} — {{ $pegawai->jabatan->nama }}</option>
-                    @endforeach
-                </flux:select>
-                <flux:error name="form.penandatanganId" />
-            </flux:field>
-            @error('no_surat')<flux:error name="no_surat" />@enderror
-            @error('penandatangan')<flux:error name="penandatangan" />@enderror
-            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <flux:button type="button" variant="ghost" class="min-h-11" wire:click="$set('showCompleteModal', false)">Kembali</flux:button>
-                <flux:button type="submit" variant="primary" class="min-h-11" wire:loading.attr="disabled">Selesaikan</flux:button>
-            </div>
-        </form>
-    </flux:modal>
+    @can('complete', $surat)
+        <flux:modal wire:model.self="showCompleteModal" class="max-w-lg">
+            <form wire:submit="selesaikan" class="space-y-5">
+                <div class="space-y-1">
+                    <flux:heading level="2">Selesaikan surat?</flux:heading>
+                    <flux:text>Surat harus sudah memiliki nomor sebelum diselesaikan.</flux:text>
+                </div>
+                <flux:field>
+                    <flux:label>Penandatangan</flux:label>
+                    <flux:select wire:model="form.penandatanganId">
+                        <option value="">Gunakan Kepala Desa aktif</option>
+                        @foreach ($pegawaiAktif as $pegawai)
+                            <option value="{{ $pegawai->id }}">{{ $pegawai->penduduk->nama }} — {{ $pegawai->jabatan->nama }}</option>
+                        @endforeach
+                    </flux:select>
+                    <flux:error name="form.penandatanganId" />
+                </flux:field>
+                @error('no_surat')<flux:error name="no_surat" />@enderror
+                @error('penandatangan')<flux:error name="penandatangan" />@enderror
+                <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <flux:button type="button" variant="ghost" class="min-h-11" wire:click="$set('showCompleteModal', false)">Kembali</flux:button>
+                    <flux:button type="submit" variant="primary" class="min-h-11" wire:loading.attr="disabled">Selesaikan</flux:button>
+                </div>
+            </form>
+        </flux:modal>
+    @endcan
 
-    <flux:modal wire:model.self="showCancelModal" class="max-w-lg">
-        <form wire:submit="batalkan" class="space-y-5">
-            <div class="space-y-1">
-                <flux:heading level="2">Batalkan surat?</flux:heading>
-                <flux:text>Isi alasan pembatalan. Tindakan ini tidak dapat dibatalkan.</flux:text>
-            </div>
-            <flux:textarea wire:model="form.alasan" label="Alasan pembatalan" rows="3" required />
-            @error('form.alasan')<flux:error name="form.alasan" />@enderror
-            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <flux:button type="button" variant="ghost" class="min-h-11" wire:click="$set('showCancelModal', false)">Kembali</flux:button>
-                <flux:button type="submit" variant="danger" class="min-h-11" wire:loading.attr="disabled">Ya, batalkan surat</flux:button>
-            </div>
-        </form>
-    </flux:modal>
+    @can('cancel', $surat)
+        <flux:modal wire:model.self="showCancelModal" class="max-w-lg">
+            <form wire:submit="batalkan" class="space-y-5">
+                <div class="space-y-1">
+                    <flux:heading level="2">Batalkan surat?</flux:heading>
+                    <flux:text>Isi alasan pembatalan. Tindakan ini tidak dapat dibatalkan.</flux:text>
+                </div>
+                <flux:textarea wire:model="form.alasan" label="Alasan pembatalan" rows="3" required />
+                @error('form.alasan')<flux:error name="form.alasan" />@enderror
+                <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <flux:button type="button" variant="ghost" class="min-h-11" wire:click="$set('showCancelModal', false)">Kembali</flux:button>
+                    <flux:button type="submit" variant="danger" class="min-h-11" wire:loading.attr="disabled">Ya, batalkan surat</flux:button>
+                </div>
+            </form>
+        </flux:modal>
+    @endcan
 </div>

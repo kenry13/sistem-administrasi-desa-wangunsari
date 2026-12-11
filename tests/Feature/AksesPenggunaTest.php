@@ -57,11 +57,12 @@ it('updates role permissions, refreshes the permission cache, and logs the chang
     ]);
 });
 
-it('keeps administrator letter-processing permissions locked in the interface and action', function (): void {
+it('keeps administrator processing permissions locked while archive permission remains editable', function (): void {
     Livewire::test('pages::pengguna.akses')
         ->assertSee('surat.proses-rt')
         ->assertSee('surat.proses-rw')
         ->assertSee('surat.proses-desa')
+        ->assertSee('surat.arsip')
         ->assertSee('Terkunci');
 
     foreach (['surat.proses-rt', 'surat.proses-rw', 'surat.proses-desa'] as $permissionName) {
@@ -74,6 +75,30 @@ it('keeps administrator letter-processing permissions locked in the interface an
 
         expect(Role::findByName(RoleKode::Administrator->label())->hasPermissionTo($permissionName, 'web'))->toBeFalse();
     }
+
+    Livewire::test('pages::pengguna.akses')
+        ->call('togglePermission', RoleKode::Administrator->label(), 'surat.arsip')
+        ->assertHasNoErrors();
+
+    expect(Role::findByName(RoleKode::Administrator->label())->hasPermissionTo('surat.arsip', 'web'))
+        ->toBeFalse();
+});
+
+it('restores administrator archive permission idempotently when the permission seeder is rerun', function (): void {
+    $role = Role::findByName(RoleKode::Administrator->label());
+    $role->revokePermissionTo('surat.arsip');
+
+    expect($role->fresh()->hasPermissionTo('surat.arsip', 'web'))->toBeFalse();
+
+    app(RolePermissionSeeder::class)->run();
+
+    expect(Role::findByName(RoleKode::Administrator->label())->hasPermissionTo('surat.arsip', 'web'))
+        ->toBeTrue();
+
+    app(RolePermissionSeeder::class)->run();
+
+    expect(Role::findByName(RoleKode::Administrator->label())->hasPermissionTo('surat.arsip', 'web'))
+        ->toBeTrue();
 });
 
 it('does not include a sensitive identifier in permission audit records', function (): void {
