@@ -9,7 +9,7 @@ Menu ditampilkan **sesuai role**; satu sidebar dengan grup yang dirender dari pe
 | **Layanan Surat** | Pengajuan Surat | Penduduk |
 | | Pelacakan Surat | Penduduk |
 | | Antrean Surat | RT, RW, Desa |
-| | Arsip Surat | Desa, Admin |
+| | Arsip Surat | Pihak Desa aktif, Admin |
 | **Data Kependudukan** | Penduduk | Desa, Admin |
 | | Penduduk Masuk | Desa, Admin |
 | | Penduduk Keluar | Desa, Admin |
@@ -55,7 +55,8 @@ Lihat [05-alur-surat.md](./05-alur-surat.md). Ringkasan fitur:
 - Antrean RT / RW / Desa dengan filter status, tanggal, jenis.
 - Aksi: setujui, tolak (wajib alasan), teruskan, beri nomor, selesaikan, serahkan, batalkan.
 - Pelacakan berbasis nomor resi + timeline.
-- Cetak/unduh PDF dengan template per jenis; QR verifikasi (opsional).
+- Cetak/unduh PDF on-demand untuk Surat Keterangan dan Domisili; jenis lain belum didukung. QR verifikasi belum termasuk tahap ini.
+- Arsip Surat tersedia untuk Pihak Desa aktif dan Admin; warga mengambil surat cetak di kantor desa.
 - Notifikasi (di aplikasi; WhatsApp/email opsional) tiap perubahan status.
 - Penomoran surat otomatis, aman konkurensi, reset per tahun.
 

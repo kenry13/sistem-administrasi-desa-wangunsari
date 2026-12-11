@@ -40,7 +40,7 @@ Satu orang boleh punya **lebih dari satu role** (mis. Ketua RT yang juga warga).
 | Pelacakan | Daftar surat sendiri atau cari dengan nomor resi. Timeline: Penduduk → RT → RW → Desa → Selesai |
 | Ditolak | Status `perlu_perbaikan` + alasan. Warga memperbaiki lalu mengajukan ulang (kembali ke `menunggu_rt`) |
 | Batalkan | Boleh hanya saat `draft`, `menunggu_rt`, `menunggu_rw`, `perlu_perbaikan`. Alasan wajib |
-| Hasil | Saat `selesai`: unduh PDF atau ambil cetakan di kantor desa |
+| Hasil | Saat `selesai`: ambil cetakan di kantor desa; Penduduk tidak mengunduh PDF |
 | Tidak bisa | Melihat surat orang lain, memproses surat, membuka menu administrasi |
 
 ## 4. Ketua RT
@@ -82,7 +82,8 @@ Satu orang boleh punya **lebih dari satu role** (mis. Ketua RT yang juga warga).
 | Tolak | Alasan wajib. Status → `perlu_perbaikan`; kembali ke antrean dengan toast nomor resi dan tahap tujuan |
 | Aksi tahap Desa | **Terima**, **Teruskan**, dan **Beri nomor** tetap di halaman detail dan menyegarkan data |
 | Detail selesai | Warga pemilik melihat informasi surat siap diambil; petugas melihat teks netral bahwa surat menunggu penyerahan |
-| Arsip | Menu Arsip Surat untuk surat yang sudah selesai |
+| Arsip | Menu Arsip Surat untuk Pihak Desa aktif berizin dan Administrator berizin; menampilkan surat berstatus `selesai` atau `diserahkan` |
+| Cetak/unduh PDF | Pihak Desa aktif berizin dan Administrator berizin dapat mengunduh/pratinjau surat `selesai`/`diserahkan` dengan `no_surat` terisi. Pihak Desa tidak boleh mengunduh surat milik sendiri atau yang ditujukan kepadanya; Administrator tidak memerlukan penugasan pegawai dan tidak terkena larangan tersebut |
 | Kependudukan | Kelola data penduduk, impor/ekspor, mutasi masuk dan keluar |
 | Laporan | Rekap surat dan penduduk |
 
@@ -90,13 +91,13 @@ Satu orang boleh punya **lebih dari satu role** (mis. Ketua RT yang juga warga).
 
 | Area | Penjelasan |
 |---|---|
-| Pengguna | Buat, ubah, nonaktifkan akun. Reset kata sandi. Tidak ada hapus akun |
-| Akses | Atur izin per role (izin memproses surat terkunci untuk Administrator) |
+| Pengguna | Administrator adalah admin dari pihak desa sendiri; membuat, mengubah, menonaktifkan akun, dan mereset kata sandi. Tidak ada hapus akun |
+| Akses | Atur izin per role; `surat.proses-*` tetap terkunci untuk role Administrator, sedangkan `surat.arsip` tersedia |
 | Wilayah | Kelola RW/RT dan penetapan ketua |
 | Kepegawaian | Kelola jabatan dan pegawai |
 | Pengaturan | Profil desa, format nomor surat |
 | Laporan | Semua laporan |
-| Tidak bisa | **Memproses atau menyetujui surat** (pemisahan tugas). Menonaktifkan dirinya sendiri atau Administrator aktif terakhir |
+| Tidak bisa | Memproses surat melalui role Administrator atau membuka lampiran. Admin murni hanya melihat detail secara baca-saja dengan NIK dimasker; akses proses akun multi-role mengikuti role dan penugasan aktif Pihak Desa/RT/RW. Menonaktifkan dirinya sendiri atau Administrator aktif terakhir |
 
 ## 8. Matriks status surat → siapa yang bertindak
 

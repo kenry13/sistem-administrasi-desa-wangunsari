@@ -4,11 +4,12 @@ Daftar aturan yang sudah diputuskan selama pengembangan. **AI wajib mengikuti da
 
 ## Akun dan akses
 - Tidak ada registrasi publik. Akun dibuat Administrator.
+- Administrator adalah admin dari pihak desa sendiri; sistem diserahkan penuh kepada desa.
 - Login dengan email atau NIK. Akun nonaktif ditolak dengan pesan umum.
 - Akun baru: kata sandi sementara acak (tampil sekali), `must_change_password = true`.
 - NIK akun mengikuti NIK penduduk yang ditautkan dan tidak boleh berbeda.
 - Tidak ada hapus akun, hanya nonaktifkan. Administrator aktif terakhir tidak boleh dinonaktifkan atau dilepas rolenya. Administrator tidak boleh menonaktifkan dirinya sendiri.
-- Administrator tidak memiliki izin memproses surat (`surat.proses-*` terkunci).
+- Role Administrator tidak memberi izin memproses surat (`surat.proses-*` terkunci). Akun multi-role Pihak Desa/RT/RW dengan penugasan aktif dan izin tahap dapat memproses melalui role penugasannya; Admin murni tetap ditolak.
 - Role RT/RW/Pihak Desa otomatis mengikuti penugasan aktif. Akun multi-role: cakupan digabung (OR).
 
 ## Wilayah dan kepegawaian
@@ -39,14 +40,14 @@ Daftar aturan yang sudah diputuskan selama pengembangan. **AI wajib mengikuti da
 - Peta transisi menjadi satu sumber kebenaran untuk Action. Setiap transisi mengunci baris surat, membaca ulang status, dan menulis header serta tracking secara atomik.
 - Penolakan dan pembatalan wajib alasan. Pembatalan pemilik diizinkan pada `draft`, `menunggu_rt`, `menunggu_rw`, dan `perlu_perbaikan`.
 - Pengajuan ulang setelah penolakan kembali ke RT dan mengulang rantai persetujuan.
-- Petugas tidak boleh memproses surat bila ia pemohon atau penduduk tujuan. Administrator tidak pernah memproses surat. Pengguna multi-role mendapat gabungan cakupan, tetapi masa jabatan ketua harus sedang berlaku.
+- Petugas tidak boleh memproses surat bila ia pemohon atau penduduk tujuan. Role Administrator tidak memberi izin memproses; akun yang juga memiliki role pemrosesan, izin, dan penugasan aktif dapat bertindak melalui role tersebut. Pengguna multi-role mendapat gabungan cakupan, tetapi masa jabatan ketua harus sedang berlaku.
 - Semua pengguna berizin `surat.proses-desa` yang memiliki penugasan pegawai aktif dapat memproses tahap Desa. Penerusan ke pegawai aktif dengan jabatan `menerima_surat` hanya catatan penugasan, bukan pembatas akses.
 - Antrean RT hanya berisi `menunggu_rt`, RW hanya `menunggu_rw`, dan Desa berisi `menunggu_desa` serta `diproses_desa`. Data RT/RW mengikuti cakupan `Surat::untukPengguna` dan masa jabatan aktif; akun multi-role melihat gabungan tahapnya. Surat milik petugas atau yang ditujukan kepadanya tidak masuk antrean, tetapi tetap dapat dilihat melalui Pelacakan.
-- Detail surat dapat dilihat pemohon/penduduk tujuan, ketua RT/RW aktif untuk semua status surat dalam wilayahnya (cakupan tetap mengikuti `Surat::untukPengguna`), serta pegawai Desa aktif berizin. Akses tambahan RT/RW hanya-baca; tombol aksi tetap mengikuti Policy dan status saat ini. RT/RW wilayah lain, ketua yang masa jabatannya berakhir, dan Administrator ditolak. Petugas tidak boleh memproses surat miliknya sendiri atau yang ditujukan kepadanya. Administrator tidak dapat membuka detail surat atau lampirannya. Petugas melihat nama dan jabatan pelaku di timeline; warga hanya melihat jabatan.
+- Detail surat dapat dilihat pemohon/penduduk tujuan, ketua RT/RW aktif untuk semua status surat dalam wilayahnya (cakupan tetap mengikuti `Surat::untukPengguna`), pegawai Desa aktif berizin, serta Administrator. Admin murni mendapat detail baca-saja untuk semua status, NIK dimasker, tanpa tombol aksi dan tanpa daftar/tautan lampiran; akun dual-role mengikuti akses detail, aksi, dan NIK dari role penugasannya yang aktif. Akses tambahan RT/RW hanya-baca; tombol aksi tetap mengikuti Policy dan status saat ini. RT/RW wilayah lain dan ketua yang masa jabatannya berakhir ditolak. Petugas tidak boleh memproses surat miliknya sendiri atau yang ditujukan kepadanya. Lampiran tetap tidak dapat diakses Administrator. Petugas melihat nama dan jabatan pelaku di timeline; warga hanya melihat jabatan.
 - NIK pada detail surat tetap dimasker untuk RT/RW. Daftar dan tautan lampiran petugas hanya tampil pada tahap pemeriksaannya; di luar tahap itu tampil pesan bahwa lampiran hanya dapat dilihat pada tahap pemeriksaan. Policy akses lampiran tetap membatasi pembukaan berkas sesuai tahap dan wilayah.
 - Setelah Setujui/Tolak berhasil di RT/RW/Desa, petugas kembali ke antrean dengan toast yang menyebut nomor resi dan tahap tujuan. Aksi Desa Terima, Teruskan, dan Beri nomor tidak memindahkan tahap sehingga tetap di detail dengan data yang disegarkan.
 - Penanda SLA antrean menggunakan ambang 2 hari kerja (Senin–Jumat), hanya sebagai informasi visual dan tidak mengubah status. Daftar tidak memperbarui otomatis; pengguna memakai tombol Segarkan.
-- Warga dapat melacak surat yang diajukan maupun yang ditujukan kepadanya, dengan pencarian resi yang tetap dibatasi pada surat miliknya. Arsip dan unduh PDF tidak termasuk tahap ini; surat selesai/diserahkan memberi informasi untuk diambil di kantor desa kepada warga pemilik, sedangkan petugas melihat informasi netral bahwa surat menunggu penyerahan.
+- Warga dapat melacak surat yang diajukan maupun yang ditujukan kepadanya, dengan pencarian resi yang tetap dibatasi pada surat miliknya. Arsip dan PDF tersedia bagi Pihak Desa aktif berizin serta Administrator berizin tanpa syarat pegawai aktif; arsip memuat surat `selesai`/`diserahkan`, dan PDF hanya tersedia bila `no_surat` terisi. Larangan surat milik sendiri/tujuan berlaku bagi Pihak Desa, bukan Administrator. Warga mengambil cetakan di kantor desa. PDF tahap ini hanya mendukung Surat Keterangan dan Domisili; QR verifikasi belum termasuk.
 - Penandatangan default adalah pegawai aktif dengan jabatan Kepala Desa. Saat menyelesaikan, pegawai aktif lain dapat dipilih.
 - Snapshot nama, NIK, penandatangan tidak berubah mengikuti profil terkini.
 - `no_resi` memakai `WS-` dan 12 karakter acak kriptografis tanpa karakter mirip. `reg_no` memakai `REG/{tahun}/{kode}/{urut 6 digit}`; nomor registrasi dan nomor surat memakai counter terpisah per tahun/kode di `penomoran_surats`.
