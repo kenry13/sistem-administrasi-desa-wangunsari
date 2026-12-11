@@ -16,6 +16,7 @@ use App\Models\Surat\JenisSuratKeterangan;
 use App\Models\Surat\Surat;
 use App\Models\Surat\SuratTracking;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\SettingSeeder;
 use Illuminate\Http\UploadedFile;
@@ -25,6 +26,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-10 09:30:00', 'Asia/Jakarta'));
     app(RolePermissionSeeder::class)->run();
     app(SettingSeeder::class)->run();
     Storage::fake('private');

@@ -86,7 +86,7 @@ function buatPegawaiSurat(bool $kepalaDesa = false, ?string $namaJabatan = null)
     $pegawai = Pegawai::factory()
         ->for($penduduk, 'penduduk')
         ->for($jabatan, 'jabatan')
-        ->create();
+        ->create(['is_aktif' => true]);
     $user = User::factory()
         ->pihakDesa()
         ->for($penduduk, 'penduduk')
@@ -132,6 +132,10 @@ function buatKetuaRwSurat(Rw $rw): array
     return ['user' => $user, 'penduduk' => $penduduk, 'ketua' => $ketua];
 }
 
+beforeEach(function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-10 09:30:00', 'Asia/Jakarta'));
+});
+
 it('mengajukan surat dengan snapshot pemohon, wilayah, resi, registrasi, dan tracking', function (): void {
     seedSuratActions();
 
@@ -146,7 +150,6 @@ it('mengajukan surat dengan snapshot pemohon, wilayah, resi, registrasi, dan tra
         'pemohon_nik' => '0000000000000000',
     ]);
     lengkapiSuratUntukPengajuan($surat);
-    $this->travelTo(CarbonImmutable::parse('2026-12-10 09:30:00', 'Asia/Jakarta'));
 
     expect($aktor->is_active)->toBeTrue();
     expect($aktor->can('surat.ajukan'))->toBeTrue();
@@ -194,9 +197,9 @@ it('menjalankan rantai persetujuan hingga serah terima dan menjaga snapshot', fu
     $surat = Surat::factory()->for($pemohon, 'pemohon')->create();
     lengkapiSuratUntukPengajuan($surat);
     $namaKepalaDesaSaatSelesai = $pegawaiDesa['penduduk']->nama;
-    $this->travelTo(CarbonImmutable::parse('2026-12-10 09:30:00', 'Asia/Jakarta'));
 
     $surat = app(AjukanSurat::class)->handle($pemohonUser, $surat);
+    expect($ketuaRt['user']->can('approve', $surat))->toBeTrue();
     $surat = app(SetujuiSurat::class)->handle($ketuaRt['user'], $surat);
     $pemohonRtSnapshot = $ketuaRt['penduduk']->fresh();
     $pemohonRtSnapshot->update(['nama' => 'Ketua RT Baru', 'nik' => '3201010101010088']);
@@ -284,6 +287,7 @@ it('menggabungkan cakupan multi-role tetapi melarang petugas memproses suratnya 
     $ketua = Penduduk::factory()->for($rt)->create();
     $ketuaRt = KetuaRt::factory()->for($rt)->for($ketua)->create([
         'mulai' => now('Asia/Jakarta')->toDateString(),
+        'selesai' => null,
         'is_aktif' => true,
     ]);
     $petugas = User::factory()

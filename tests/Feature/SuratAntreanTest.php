@@ -18,6 +18,7 @@ use Database\Seeders\RolePermissionSeeder;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-10 09:30:00', 'Asia/Jakarta'));
     app(RolePermissionSeeder::class)->run();
 });
 
@@ -142,7 +143,10 @@ it('shows RW and Desa stage letters with access-controlled status filtering', fu
         'is_kepala_desa' => false,
         'menerima_surat' => true,
     ]);
-    Pegawai::factory()->for($desaPenduduk, 'penduduk')->for($jabatan, 'jabatan')->create();
+    Pegawai::factory()
+        ->for($desaPenduduk, 'penduduk')
+        ->for($jabatan, 'jabatan')
+        ->create(['is_aktif' => true]);
     $suratMenungguDesa = buatSuratAntrean(
         Penduduk::factory()->for($rt)->create(),
         StatusSurat::MenungguDesa,

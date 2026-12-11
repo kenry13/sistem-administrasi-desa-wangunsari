@@ -9,10 +9,12 @@ use App\Models\Penduduk;
 use App\Models\Surat\Surat;
 use App\Models\Surat\SuratTracking;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\RolePermissionSeeder;
 use Livewire\Livewire;
 
 beforeEach(function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-10 09:30:00', 'Asia/Jakarta'));
     app(RolePermissionSeeder::class)->run();
 });
 
@@ -217,6 +219,7 @@ function buatPegawaiDesaUntukDetail(): User
     $jabatan = PegawaiJabatan::factory()->create([
         'nama' => 'Pegawai Pengolah',
         'is_kepala_desa' => false,
+        'menerima_surat' => true,
     ]);
     Pegawai::factory()
         ->for($pegawaiPenduduk, 'penduduk')
