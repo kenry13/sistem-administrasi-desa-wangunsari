@@ -14,11 +14,11 @@ Diperbarui setiap kali satu cabang fitur digabung ke `develop`.
 | Penduduk | CRUD, detail, mutasi masuk/keluar, impor & ekspor Excel | idem |
 | Persuratan inti | Peta transisi, 10 Action, policy, penomoran ber-lock, tracking atomik, factory riwayat, dan tes; selesai di worktree, belum digabung | `feat/surat-action-status` |
 | Pengajuan surat | Wizard Keterangan dan Domisili, draf, lampiran privat, pembatalan, validasi kelengkapan, dan tes; Kelahiran/Pindah/Nikah belum aktif | `feat/surat-pengajuan` |
+| Antrean, detail, dan pelacakan surat | Antrean per tahap/wilayah, detail berbasis policy, aksi 10 Action, timeline, pelacakan warga, SLA visual, tautan dashboard, data demo, dan tes alur penuh; selesai di worktree, belum digabung | `feat/surat-antrean` |
 
 ## Berikutnya (urutan disarankan)
 | No | Cabang | Isi | Bergantung pada |
 |---|---|---|---|
-| 11 | `feat/surat-antrean` | Antrean RT/RW/Desa, aksi setuju/tolak/teruskan, pelacakan timeline | 9, 10 |
 | 12 | `feat/surat-pdf` | Template cetak per jenis, QR verifikasi | 11 |
 | 13 | `feat/notifikasi` | Notifikasi in-app (dan opsional WhatsApp/email) | 11 |
 | 14 | `feat/laporan` | Rekap surat dan penduduk, ekspor | 11 |
@@ -33,6 +33,5 @@ Kartu Keluarga, Surat Kematian, bantuan sosial, inventaris.
 1. Nama jabatan pegawai yang sebenarnya dan penandatangan spesifik per jenis surat.
 2. Tanda tangan digital/QR atau cetak manual.
 3. Pembagian RT per RW yang sebenarnya (sementara 5 RT per RW).
-4. Batas waktu proses (SLA) per tahap.
-5. Kanal notifikasi (in-app, email, WhatsApp).
-6. Jenis surat tambahan di luar lima jenis awal.
+4. Kanal notifikasi (in-app, email, WhatsApp).
+5. Jenis surat tambahan di luar lima jenis awal.

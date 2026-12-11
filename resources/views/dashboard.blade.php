@@ -21,8 +21,11 @@
         @if ($cards !== [])
             <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 @foreach ($cards as $card)
+                    @if (isset($card['href']))
+                        <a href="{{ $card['href'] }}" wire:navigate class="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
+                    @endif
                     <flux:card
-                        class="flex items-start gap-4"
+                        class="flex items-start gap-4 {{ isset($card['href']) ? 'transition hover:border-emerald-400 hover:shadow-sm' : '' }}"
                         data-stat-key="{{ $card['key'] }}"
                         data-stat-value="{{ $card['value'] }}"
                     >
@@ -36,6 +39,9 @@
                             </flux:heading>
                         </div>
                     </flux:card>
+                    @if (isset($card['href']))
+                        </a>
+                    @endif
                 @endforeach
             </div>
         @endif

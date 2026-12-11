@@ -26,13 +26,20 @@ it('counts active and returned letters only for the resident', function (): void
     Surat::factory()->untukPemohon($resident)->status(StatusSurat::PerluPerbaikan)->create();
     Surat::factory()->untukPemohon($resident)->status(StatusSurat::Selesai)->create();
     Surat::factory()->untukPemohon($otherResident)->status(StatusSurat::MenungguRt)->create();
+    Surat::factory()->untukPemohon($otherResident)->status(StatusSurat::MenungguRw)->create([
+        'untuk_penduduk_id' => $resident->getKey(),
+        'untuk_nama' => $resident->nama,
+        'untuk_nik' => $resident->nik,
+    ]);
 
     $response = $this->actingAs($user)->get(route('dashboard'));
 
     $response->assertOk()
         ->assertSee('data-stat-key="surat-aktif"', false)
-        ->assertSee('data-stat-key="surat-perlu-perbaikan"', false);
-    expect(preg_match('/<[^>]*data-stat-key="surat-aktif"[^>]*data-stat-value="1"[^>]*>/', $response->getContent()))->toBe(1)
+        ->assertSee('data-stat-key="surat-perlu-perbaikan"', false)
+        ->assertSee('href="'.route('surat.pelacakan').'"', false)
+        ->assertSee('href="'.route('surat.pelacakan', ['status' => StatusSurat::PerluPerbaikan->value]).'"', false);
+    expect(preg_match('/<[^>]*data-stat-key="surat-aktif"[^>]*data-stat-value="2"[^>]*>/', $response->getContent()))->toBe(1)
         ->and(preg_match('/<[^>]*data-stat-key="surat-perlu-perbaikan"[^>]*data-stat-value="1"[^>]*>/', $response->getContent()))->toBe(1);
 });
 
@@ -47,6 +54,10 @@ it('counts the RT queue within its assigned region and stage', function (): void
 
     Surat::factory()->untukPemohon($leader)->status(StatusSurat::MenungguRt)->create();
     Surat::factory()
+        ->untukPemohon(Penduduk::factory()->for($rt)->create())
+        ->status(StatusSurat::MenungguRt)
+        ->create();
+    Surat::factory()
         ->untukPemohon(Penduduk::factory()->for($otherRt)->create())
         ->status(StatusSurat::MenungguRt)
         ->create();
@@ -55,7 +66,8 @@ it('counts the RT queue within its assigned region and stage', function (): void
     $response = $this->actingAs($user)->get(route('dashboard'));
 
     $response->assertOk()
-        ->assertSee('data-stat-key="surat-antrean-wilayah"', false);
+        ->assertSee('data-stat-key="surat-antrean-wilayah"', false)
+        ->assertSee('href="'.route('surat.antrean').'"', false);
     expect(preg_match('/<[^>]*data-stat-key="surat-antrean-wilayah"[^>]*data-stat-value="1"[^>]*>/', $response->getContent()))->toBe(1);
 });
 
@@ -118,6 +130,10 @@ it('combines the dashboard cards for a resident with a Desa role', function (): 
 
     Surat::factory()->untukPemohon($resident)->status(StatusSurat::PerluPerbaikan)->create();
     Surat::factory()->untukPemohon($resident)->status(StatusSurat::MenungguDesa)->create();
+    Surat::factory()
+        ->untukPemohon(Penduduk::factory()->create())
+        ->status(StatusSurat::MenungguDesa)
+        ->create();
 
     $response = $this->actingAs($user)->get(route('dashboard'));
 
@@ -127,7 +143,7 @@ it('combines the dashboard cards for a resident with a Desa role', function (): 
         ->assertSee('data-stat-key="penduduk-total"', false);
     expect(preg_match('/<[^>]*data-stat-key="surat-perlu-perbaikan"[^>]*data-stat-value="1"[^>]*>/', $response->getContent()))->toBe(1)
         ->and(preg_match('/<[^>]*data-stat-key="surat-antrean-desa"[^>]*data-stat-value="1"[^>]*>/', $response->getContent()))->toBe(1)
-        ->and(preg_match('/<[^>]*data-stat-key="penduduk-total"[^>]*data-stat-value="1"[^>]*>/', $response->getContent()))->toBe(1);
+        ->and(preg_match('/<[^>]*data-stat-key="penduduk-total"[^>]*data-stat-value="2"[^>]*>/', $response->getContent()))->toBe(1);
 });
 
 it('shows administrator totals and the count for every letter status', function (): void {

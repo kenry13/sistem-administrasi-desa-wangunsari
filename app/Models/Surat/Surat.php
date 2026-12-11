@@ -157,6 +157,25 @@ final class Surat extends Model
         });
     }
 
+    /**
+     * Exclude letters the current officer is not allowed to process themselves.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeBukanPemohonAtauTujuan(Builder $query, User $user): void
+    {
+        if ($user->penduduk_id === null) {
+            return;
+        }
+
+        $query
+            ->where('pemohon_id', '!=', $user->penduduk_id)
+            ->where(function (Builder $scopedQuery) use ($user): void {
+                $scopedQuery->whereNull('untuk_penduduk_id')
+                    ->orWhere('untuk_penduduk_id', '!=', $user->penduduk_id);
+            });
+    }
+
     /** @return BelongsTo<Penduduk, $this> */
     public function pemohon(): BelongsTo
     {

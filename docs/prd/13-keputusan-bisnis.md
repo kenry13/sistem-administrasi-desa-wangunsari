@@ -25,7 +25,7 @@ Daftar aturan yang sudah diputuskan selama pengembangan. **AI wajib mengikuti da
 - Mutasi masuk: bisa membuat penduduk baru **atau** menautkan penduduk yang sudah ada.
 - Mutasi keluar: peringatan + konfirmasi bila ada akun, jabatan, atau surat berjalan. Surat tidak dibatalkan otomatis.
 - Status pindah atau meninggal: akun dinonaktifkan, penugasan aktif diakhiri, role disinkronkan.
-- NIK penuh hanya terlihat oleh pemegang `penduduk.kelola`. Setiap tampilan NIK penuh dicatat di log (tanpa menyimpan NIK).
+- Pada halaman data penduduk, NIK penuh hanya terlihat oleh pemegang `penduduk.kelola` dan setiap tampilan dicatat di log tanpa menyimpan NIK. Di detail surat, NIK snapshot penuh dapat dilihat pegawai Desa aktif yang berwenang dengan `surat.proses-desa`; warga dan petugas RT/RW melihat NIK dimasker. Membuka detail surat tidak dicatat sebagai akses NIK dan log tidak boleh menyimpan NIK.
 
 ## Impor dan ekspor penduduk
 - Pratinjau wajib sebelum impor. NIK yang sudah ada: lewati (default); mode perbarui perlu konfirmasi eksplisit.
@@ -41,11 +41,17 @@ Daftar aturan yang sudah diputuskan selama pengembangan. **AI wajib mengikuti da
 - Pengajuan ulang setelah penolakan kembali ke RT dan mengulang rantai persetujuan.
 - Petugas tidak boleh memproses surat bila ia pemohon atau penduduk tujuan. Administrator tidak pernah memproses surat. Pengguna multi-role mendapat gabungan cakupan, tetapi masa jabatan ketua harus sedang berlaku.
 - Semua pengguna berizin `surat.proses-desa` yang memiliki penugasan pegawai aktif dapat memproses tahap Desa. Penerusan ke pegawai aktif dengan jabatan `menerima_surat` hanya catatan penugasan, bukan pembatas akses.
+- Antrean RT hanya berisi `menunggu_rt`, RW hanya `menunggu_rw`, dan Desa berisi `menunggu_desa` serta `diproses_desa`. Data RT/RW mengikuti cakupan `Surat::untukPengguna` dan masa jabatan aktif; akun multi-role melihat gabungan tahapnya. Surat milik petugas atau yang ditujukan kepadanya tidak masuk antrean, tetapi tetap dapat dilihat melalui Pelacakan.
+- Detail surat dapat dilihat pemohon/penduduk tujuan, ketua RT/RW aktif untuk semua status surat dalam wilayahnya (cakupan tetap mengikuti `Surat::untukPengguna`), serta pegawai Desa aktif berizin. Akses tambahan RT/RW hanya-baca; tombol aksi tetap mengikuti Policy dan status saat ini. RT/RW wilayah lain, ketua yang masa jabatannya berakhir, dan Administrator ditolak. Petugas tidak boleh memproses surat miliknya sendiri atau yang ditujukan kepadanya. Administrator tidak dapat membuka detail surat atau lampirannya. Petugas melihat nama dan jabatan pelaku di timeline; warga hanya melihat jabatan.
+- NIK pada detail surat tetap dimasker untuk RT/RW. Daftar dan tautan lampiran petugas hanya tampil pada tahap pemeriksaannya; di luar tahap itu tampil pesan bahwa lampiran hanya dapat dilihat pada tahap pemeriksaan. Policy akses lampiran tetap membatasi pembukaan berkas sesuai tahap dan wilayah.
+- Setelah Setujui/Tolak berhasil di RT/RW/Desa, petugas kembali ke antrean dengan toast yang menyebut nomor resi dan tahap tujuan. Aksi Desa Terima, Teruskan, dan Beri nomor tidak memindahkan tahap sehingga tetap di detail dengan data yang disegarkan.
+- Penanda SLA antrean menggunakan ambang 2 hari kerja (Senin–Jumat), hanya sebagai informasi visual dan tidak mengubah status. Daftar tidak memperbarui otomatis; pengguna memakai tombol Segarkan.
+- Warga dapat melacak surat yang diajukan maupun yang ditujukan kepadanya, dengan pencarian resi yang tetap dibatasi pada surat miliknya. Arsip dan unduh PDF tidak termasuk tahap ini; surat selesai/diserahkan memberi informasi untuk diambil di kantor desa kepada warga pemilik, sedangkan petugas melihat informasi netral bahwa surat menunggu penyerahan.
 - Penandatangan default adalah pegawai aktif dengan jabatan Kepala Desa. Saat menyelesaikan, pegawai aktif lain dapat dipilih.
 - Snapshot nama, NIK, penandatangan tidak berubah mengikuti profil terkini.
 - `no_resi` memakai `WS-` dan 12 karakter acak kriptografis tanpa karakter mirip. `reg_no` memakai `REG/{tahun}/{kode}/{urut 6 digit}`; nomor registrasi dan nomor surat memakai counter terpisah per tahun/kode di `penomoran_surats`.
 - Kode default jenis surat dapat diubah dari Pengaturan: `keterangan=SKT`, `domisili=DOM`, `kelahiran=KEL`, `pindah=PIN`, `nikah=NKH`, `kartu_keluarga=KK`, `kematian=KMT`. Format `no_surat` mengikuti `surat.format_nomor`, default `{urut}/{kode}/{bulan-romawi}/{tahun}`.
-- Nomor surat dibuat sekali, aman dari nomor ganda, dan tidak berubah setelah `selesai`. Pemanggilan ulang `beri_nomor` ketika nomor telah ada tidak mengubah nomor atau menambah tracking.
+- Nomor surat dibuat sekali, aman dari nomor ganda, dan tidak berubah setelah `selesai`. Pemanggilan ulang `beri_nomor` ketika nomor telah ada tidak mengubah nomor atau menambah tracking. Setelah `no_surat` terisi, nomor tetap ditampilkan dan tombol **Beri nomor** disembunyikan.
 - Tracking adalah jejak audit transisi; Action persuratan tidak menulis `activity_log` dan tidak mencatat NIK di log.
 - Lampiran di disk privat, diakses lewat route ber-policy.
 - Pengajuan awal hanya mengaktifkan Surat Keterangan dan Domisili. Kelahiran, Pindah, dan Nikah tetap ditampilkan sebagai belum tersedia sampai tahap berikutnya.

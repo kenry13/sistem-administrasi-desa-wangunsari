@@ -2,6 +2,7 @@
 
 use App\Enums\RoleKode;
 use App\Enums\StatusPenduduk;
+use App\Enums\StatusSurat;
 use App\Models\KetuaRt;
 use App\Models\KetuaRw;
 use App\Models\Surat\Surat;
@@ -201,6 +202,7 @@ it('uses the local demo password and updates existing demo accounts on repeated 
     config(['seeders.demo.password' => null]);
     app(RolePermissionSeeder::class)->run();
     app(WilayahSeeder::class)->run();
+    app(JabatanSeeder::class)->run();
 
     Artisan::call('db:seed', [
         '--class' => DemoSeeder::class,
@@ -230,8 +232,12 @@ it('uses the local demo password and updates existing demo accounts on repeated 
     $pendudukUser = User::query()->where('email', 'demo-penduduk@example.test')->firstOrFail();
     $users = User::query()->get();
 
+    $rwId = KetuaRw::query()
+        ->where('penduduk_id', $rwUser->penduduk_id)
+        ->value('rw_id');
+
     expect($users)->toHaveCount(5)
-        ->and(DB::table('penduduks')->count())->toBe(31)
+        ->and(DB::table('penduduks')->count())->toBe(36)
         ->and($pendudukUser->penduduk->status)->toBe(StatusPenduduk::Aktif)
         ->and(DB::table('penduduks')
             ->where('no_kk', $pendudukUser->penduduk->no_kk)
@@ -244,7 +250,28 @@ it('uses the local demo password and updates existing demo accounts on repeated 
         ->and($rwUser->getRoleNames()->all())->toEqualCanonicalizing(['Rukun Warga', 'Penduduk'])
         ->and($desaUser->getRoleNames()->all())->toEqualCanonicalizing(['Pihak Desa', 'Penduduk'])
         ->and(KetuaRt::query()->where('penduduk_id', $rtUser->penduduk_id)->exists())->toBeTrue()
-        ->and(KetuaRw::query()->where('penduduk_id', $rwUser->penduduk_id)->exists())->toBeTrue();
+        ->and(KetuaRw::query()->where('penduduk_id', $rwUser->penduduk_id)->exists())->toBeTrue()
+        ->and(Surat::query()
+            ->where('rt_id', $rtUser->penduduk->rt_id)
+            ->where('status', StatusSurat::MenungguRt)
+            ->where('pemohon_id', '!=', $rtUser->penduduk_id)
+            ->count())->toBeGreaterThanOrEqual(2)
+        ->and(Surat::query()
+            ->where('pemohon_id', $rtUser->penduduk_id)
+            ->where('status', StatusSurat::MenungguRt)
+            ->exists())->toBeTrue()
+        ->and(Surat::query()
+            ->where('rw_id', $rwId)
+            ->where('status', StatusSurat::MenungguRw)
+            ->count())->toBeGreaterThanOrEqual(2)
+        ->and(Surat::query()
+            ->where('rw_id', $rwId)
+            ->where('status', StatusSurat::MenungguDesa)
+            ->count())->toBeGreaterThanOrEqual(2)
+        ->and(Surat::query()
+            ->where('rw_id', $rwId)
+            ->where('status', StatusSurat::DiprosesDesa)
+            ->count())->toBeGreaterThanOrEqual(2);
 
     foreach ($users as $user) {
         expect(Hash::check('local-demo-password', $user->password))->toBeTrue()
@@ -257,6 +284,7 @@ it('uses and prints one random staging password for each demo account', function
     config(['seeders.demo.password' => 'configured-local-password']);
     app(RolePermissionSeeder::class)->run();
     app(WilayahSeeder::class)->run();
+    app(JabatanSeeder::class)->run();
 
     Artisan::call('db:seed', [
         '--class' => DemoSeeder::class,

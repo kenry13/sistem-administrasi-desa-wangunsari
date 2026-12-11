@@ -4,17 +4,20 @@ use App\Enums\StatusSurat;
 use App\Models\KetuaRt;
 use App\Models\KetuaRw;
 use App\Models\Pegawai;
+use App\Models\PegawaiJabatan;
 use App\Models\Penduduk;
 use App\Models\Rt;
 use App\Models\Rw;
 use App\Models\Surat\Surat;
 use App\Models\Surat\SuratLampiran;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-10 09:30:00', 'Asia/Jakarta'));
     app(RolePermissionSeeder::class)->run();
     Storage::fake('private');
 });
@@ -62,7 +65,15 @@ function buatKetuaRwUntukLampiran(Rw $rw): User
 function buatPetugasDesaUntukLampiran(): User
 {
     $penduduk = Penduduk::factory()->create();
-    Pegawai::factory()->for($penduduk, 'penduduk')->create(['is_aktif' => true]);
+    $jabatan = PegawaiJabatan::factory()->create([
+        'nama' => 'Petugas Pengolah Surat',
+        'is_kepala_desa' => false,
+        'menerima_surat' => true,
+    ]);
+    Pegawai::factory()
+        ->for($penduduk, 'penduduk')
+        ->for($jabatan, 'jabatan')
+        ->create(['is_aktif' => true]);
 
     return User::factory()->pihakDesa()->for($penduduk, 'penduduk')->create();
 }
