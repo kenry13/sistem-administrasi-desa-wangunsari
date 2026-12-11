@@ -12,6 +12,7 @@ use App\Actions\Surat\TeruskanSuratDesa;
 use App\Actions\Surat\TolakSurat;
 use App\Enums\JenisLampiran;
 use App\Enums\JenisSurat;
+use App\Enums\RoleKode;
 use App\Enums\StatusSurat;
 use App\Exceptions\TransisiSuratTidakValid;
 use App\Models\KetuaRt;
@@ -33,6 +34,7 @@ use App\Services\Pengaturan\PengaturanDesa;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\SettingSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -278,6 +280,76 @@ it('menolak RT lintas wilayah, RW lintas wilayah, ketua kedaluwarsa, admin, dan 
 
     expect(Surat::query()->untukPengguna($userKedaluwarsa)->whereKey($suratRtDua->id)->exists())->toBeFalse();
     expect($userKedaluwarsa->can('approve', $suratRtDua))->toBeFalse();
+});
+
+it('menolak seluruh Action pemrosesan untuk Administrator murni', function (): void {
+    seedSuratActions();
+
+    $administrator = User::factory()->administrator()->create();
+    $suratRt = Surat::factory()->menungguRt()->create();
+    $suratDesa = Surat::factory()->menungguDesa()->create();
+    $suratDiproses = Surat::factory()->diprosesDesa()->create([
+        'no_surat' => '701/SKT/XII/2026',
+    ]);
+    $suratSelesai = Surat::factory()->selesai()->create([
+        'no_surat' => '702/SKT/XII/2026',
+    ]);
+    $suratDraft = Surat::factory()->draft()->create();
+    $pegawaiTujuan = buatPegawaiSurat()['pegawai'];
+
+    expect(fn () => app(SetujuiSurat::class)->handle($administrator, $suratRt))
+        ->toThrow(AuthorizationException::class);
+    expect(fn () => app(TolakSurat::class)->handle($administrator, $suratRt, 'Alasan uji'))
+        ->toThrow(AuthorizationException::class);
+    expect(fn () => app(TerimaSuratDesa::class)->handle($administrator, $suratDesa))
+        ->toThrow(AuthorizationException::class);
+    expect(fn () => app(TeruskanSuratDesa::class)->handle($administrator, $suratDiproses, $pegawaiTujuan))
+        ->toThrow(AuthorizationException::class);
+    expect(fn () => app(BeriNomorSurat::class)->handle($administrator, $suratDiproses))
+        ->toThrow(AuthorizationException::class);
+    expect(fn () => app(SelesaikanSurat::class)->handle($administrator, $suratDiproses))
+        ->toThrow(AuthorizationException::class);
+    expect(fn () => app(SerahkanSurat::class)->handle($administrator, $suratSelesai))
+        ->toThrow(AuthorizationException::class);
+    expect(fn () => app(BatalkanSurat::class)->handle($administrator, $suratDraft, 'Alasan uji'))
+        ->toThrow(AuthorizationException::class);
+
+    expect($suratRt->fresh()->status)->toBe(StatusSurat::MenungguRt)
+        ->and($suratDesa->fresh()->status)->toBe(StatusSurat::MenungguDesa)
+        ->and($suratDiproses->fresh()->status)->toBe(StatusSurat::DiprosesDesa)
+        ->and($suratSelesai->fresh()->status)->toBe(StatusSurat::Selesai)
+        ->and($suratDraft->fresh()->status)->toBe(StatusSurat::Draft);
+});
+
+it('allows an active village employee with the Administrator role to receive and record their own job', function (): void {
+    seedSuratActions();
+
+    $pegawaiDesa = buatPegawaiSurat();
+    $pegawaiDesa['user']->assignRole(RoleKode::Administrator->label());
+    $surat = Surat::factory()->menungguDesa()->create();
+
+    $suratDiterima = app(TerimaSuratDesa::class)->handle($pegawaiDesa['user'], $surat);
+    $tracking = $suratDiterima->trackings()->firstOrFail();
+
+    expect($suratDiterima->status)->toBe(StatusSurat::DiprosesDesa)
+        ->and($tracking->aktor_id)->toBe($pegawaiDesa['user']->getKey())
+        ->and($tracking->aktor_nama)->toBe($pegawaiDesa['penduduk']->nama)
+        ->and($tracking->aktor_jabatan)->toBe($pegawaiDesa['jabatan']->nama);
+});
+
+it('keeps the self-or-recipient processing restriction for an Administrator with an active village role', function (): void {
+    seedSuratActions();
+
+    $pegawaiDesa = buatPegawaiSurat();
+    $pegawaiDesa['user']->assignRole(RoleKode::Administrator->label());
+    $surat = Surat::factory()
+        ->for($pegawaiDesa['penduduk'], 'pemohon')
+        ->menungguDesa()
+        ->create();
+
+    expect(fn () => app(TerimaSuratDesa::class)->handle($pegawaiDesa['user'], $surat))
+        ->toThrow(AuthorizationException::class);
+    expect($surat->fresh()->status)->toBe(StatusSurat::MenungguDesa);
 });
 
 it('menggabungkan cakupan multi-role tetapi melarang petugas memproses suratnya sendiri atau untuk dirinya', function (): void {

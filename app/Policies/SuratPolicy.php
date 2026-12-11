@@ -6,6 +6,7 @@ namespace App\Policies;
 
 use App\Enums\AksiSurat;
 use App\Enums\RoleKode;
+use App\Enums\StatusSurat;
 use App\Models\KetuaRt;
 use App\Models\KetuaRw;
 use App\Models\Pegawai;
@@ -18,10 +19,33 @@ final class SuratPolicy
 {
     public function __construct(private readonly PetaTransisiSurat $peta) {}
 
+    public function viewAny(User $user): bool
+    {
+        return $this->canAccessArchive($user);
+    }
+
+    public function viewPdf(User $user, Surat $surat): bool
+    {
+        return $this->canAccessArchive($user)
+            && (
+                ! $this->isOwnerOrRecipient($user, $surat)
+                || $user->hasRole(RoleKode::Administrator->label())
+            )
+            && in_array($surat->status, [StatusSurat::Selesai, StatusSurat::Diserahkan], true)
+            && filled($surat->no_surat);
+    }
+
     public function view(User $user, Surat $surat): bool
     {
-        if (! $user->is_active || $user->hasRole(RoleKode::Administrator->label())) {
+        if (! $user->is_active) {
             return false;
+        }
+
+        if (
+            $user->hasRole(RoleKode::Administrator->label())
+            && ! $this->hasActiveProcessingRole($user)
+        ) {
+            return $user->can('surat.arsip');
         }
 
         if (
@@ -145,7 +169,7 @@ final class SuratPolicy
         AksiSurat $aksi,
         ?array $permissions = null,
     ): bool {
-        if (! $user->is_active || $user->hasRole(RoleKode::Administrator->label())) {
+        if (! $user->is_active) {
             return false;
         }
 
@@ -191,34 +215,80 @@ final class SuratPolicy
                 || $surat->untuk_penduduk_id === $user->penduduk_id);
     }
 
-    private function isKetuaRtAktif(User $user, Surat $surat): bool
+    private function canAccessArchive(User $user): bool
     {
-        return KetuaRt::query()
-            ->where('penduduk_id', $user->penduduk_id)
-            ->where('rt_id', $surat->rt_id)
-            ->where('is_aktif', true)
-            ->where(function ($query): void {
-                $query->whereNull('mulai')->orWhereDate('mulai', '<=', now('Asia/Jakarta')->toDateString());
-            })
-            ->where(function ($query): void {
-                $query->whereNull('selesai')->orWhereDate('selesai', '>=', now('Asia/Jakarta')->toDateString());
-            })
-            ->exists();
+        if (! $user->is_active || ! $user->can('surat.arsip')) {
+            return false;
+        }
+
+        return $user->hasRole(RoleKode::Administrator->label())
+            || (
+                $user->hasRole(RoleKode::PihakDesa->label())
+                && $this->isPegawaiAktif($user)
+            );
     }
 
-    private function isKetuaRwAktif(User $user, Surat $surat): bool
+    private function hasActiveProcessingRole(User $user): bool
     {
-        return KetuaRw::query()
+        return (
+            $user->hasRole(RoleKode::PihakDesa->label())
+            && $user->can('surat.proses-desa')
+            && $this->isPegawaiAktif($user)
+        ) || (
+            $user->hasRole(RoleKode::RukunTetangga->label())
+            && $user->can('surat.proses-rt')
+            && $this->isKetuaRtAktif($user)
+        ) || (
+            $user->hasRole(RoleKode::RukunWarga->label())
+            && $user->can('surat.proses-rw')
+            && $this->isKetuaRwAktif($user)
+        );
+    }
+
+    private function isKetuaRtAktif(User $user, ?Surat $surat = null): bool
+    {
+        if ($user->penduduk_id === null) {
+            return false;
+        }
+
+        $query = KetuaRt::query()
             ->where('penduduk_id', $user->penduduk_id)
-            ->where('rw_id', $surat->rw_id)
             ->where('is_aktif', true)
             ->where(function ($query): void {
                 $query->whereNull('mulai')->orWhereDate('mulai', '<=', now('Asia/Jakarta')->toDateString());
             })
             ->where(function ($query): void {
                 $query->whereNull('selesai')->orWhereDate('selesai', '>=', now('Asia/Jakarta')->toDateString());
+            });
+
+        if ($surat !== null) {
+            $query->where('rt_id', $surat->rt_id);
+        }
+
+        return $query->exists();
+    }
+
+    private function isKetuaRwAktif(User $user, ?Surat $surat = null): bool
+    {
+        if ($user->penduduk_id === null) {
+            return false;
+        }
+
+        $query = KetuaRw::query()
+            ->where('penduduk_id', $user->penduduk_id)
+            ->where('is_aktif', true)
+            ->where(function ($query): void {
+                $query->whereNull('mulai')->orWhereDate('mulai', '<=', now('Asia/Jakarta')->toDateString());
             })
-            ->exists();
+            ->where(function ($query): void {
+                $query->whereNull('selesai')->orWhereDate('selesai', '>=', now('Asia/Jakarta')->toDateString());
+            });
+
+        if ($surat !== null) {
+            $query->where('rw_id', $surat->rw_id);
+        }
+
+        return $query->exists();
     }
 
     private function isPegawaiAktif(User $user): bool

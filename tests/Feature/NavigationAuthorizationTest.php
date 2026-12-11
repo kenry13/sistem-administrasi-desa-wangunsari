@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\RoleKode;
+use App\Models\Pegawai;
+use App\Models\PegawaiJabatan;
 use App\Models\Penduduk;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -12,7 +14,6 @@ beforeEach(function (): void {
 it('shows only permitted menu links for each role', function (): void {
     $menuRoutesByRole = [
         RoleKode::Administrator->label() => [
-            'surat.arsip',
             'penduduk.index',
             'mutasi.masuk',
             'mutasi.keluar',
@@ -22,6 +23,7 @@ it('shows only permitted menu links for each role', function (): void {
             'laporan.index',
             'pengguna.index',
             'akses.index',
+            'surat.arsip',
         ],
         RoleKode::Penduduk->label() => [
             'surat.pengajuan',
@@ -61,8 +63,25 @@ it('shows only permitted menu links for each role', function (): void {
     ];
 
     foreach ($menuRoutesByRole as $roleName => $visibleRoutes) {
-        $user = User::factory()->create();
-        $user->assignRole($roleName);
+        if ($roleName === RoleKode::PihakDesa->label()) {
+            $penduduk = Penduduk::factory()->create();
+            $user = User::factory()
+                ->pihakDesa()
+                ->for($penduduk, 'penduduk')
+                ->create();
+            $jabatan = PegawaiJabatan::factory()->create([
+                'is_kepala_desa' => false,
+                'menerima_surat' => true,
+            ]);
+
+            Pegawai::factory()
+                ->for($penduduk, 'penduduk')
+                ->for($jabatan, 'jabatan')
+                ->create(['is_aktif' => true]);
+        } else {
+            $user = User::factory()->create();
+            $user->assignRole($roleName);
+        }
 
         $response = $this->actingAs($user)->get(route('dashboard'));
 
@@ -82,6 +101,10 @@ it('shows only permitted menu links for each role', function (): void {
             $response->assertSee('data-test="resident-bottom-navigation"', false);
         } else {
             $response->assertDontSee('data-test="resident-bottom-navigation"', false);
+        }
+
+        if ($roleName === RoleKode::Administrator->label()) {
+            $response->assertSee('Layanan Surat');
         }
 
         foreach ($visibleRoutes as $routeName) {

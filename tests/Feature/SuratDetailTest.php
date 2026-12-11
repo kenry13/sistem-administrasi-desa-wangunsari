@@ -24,18 +24,13 @@ beforeEach(function (): void {
     app(RolePermissionSeeder::class)->run();
 });
 
-it('denies administrator and users outside the responsible region from viewing a detail', function (): void {
+it('denies users outside the responsible region from viewing a detail', function (): void {
     $surat = buatSuratUntukDetail(Penduduk::factory()->create(), StatusSurat::MenungguRt);
-    $administrator = User::factory()->administrator()->create();
     $rtLuarWilayah = buatKetuaRtUntukDetail(Penduduk::factory()->create());
     $ketuaBerakhir = buatKetuaRtUntukDetail(Penduduk::factory()->for($surat->rt)->create());
     KetuaRt::query()
         ->where('penduduk_id', $ketuaBerakhir->penduduk_id)
         ->update(['selesai' => now('Asia/Jakarta')->subDay()->toDateString()]);
-
-    $this->actingAs($administrator)
-        ->get(route('surat.show', $surat))
-        ->assertForbidden();
 
     $this->actingAs($rtLuarWilayah)
         ->get(route('surat.show', $surat))
@@ -44,6 +39,57 @@ it('denies administrator and users outside the responsible region from viewing a
     $this->actingAs($ketuaBerakhir)
         ->get(route('surat.show', $surat))
         ->assertForbidden();
+});
+
+it('allows administrator-only accounts to view every status read-only with masked NIK', function (
+    StatusSurat $status,
+): void {
+    $pemohon = Penduduk::factory()->create([
+        'nik' => '1234567890123456',
+    ]);
+    $surat = buatSuratUntukDetail($pemohon, $status);
+    $administrator = User::factory()->administrator()->create();
+
+    Livewire::actingAs($administrator)
+        ->test('pages::surat.detail', ['surat' => $surat])
+        ->assertSee('1234••••••••3456')
+        ->assertDontSee('1234567890123456')
+        ->assertSee('Arsip Surat')
+        ->assertDontSee('wire:click="mintaSetujui"', false)
+        ->assertDontSee('wire:click="mintaTolak"', false)
+        ->assertDontSee('wire:click="terima"', false)
+        ->assertDontSee('wire:click="mintaTeruskan"', false)
+        ->assertDontSee('wire:click="beriNomor"', false)
+        ->assertDontSee('wire:click="mintaSelesaikan"', false)
+        ->assertDontSee('wire:click="serahkan"', false)
+        ->assertDontSee('wire:click="mintaBatalkan"', false)
+        ->assertDontSee('wire:submit="tolak"', false)
+        ->assertDontSee('wire:submit="teruskan"', false)
+        ->assertDontSee('wire:submit="selesaikan"', false)
+        ->assertDontSee('wire:submit="batalkan"', false);
+})->with([
+    'draft' => StatusSurat::Draft,
+    'menunggu RT' => StatusSurat::MenungguRt,
+    'menunggu RW' => StatusSurat::MenungguRw,
+    'menunggu Desa' => StatusSurat::MenungguDesa,
+    'diproses Desa' => StatusSurat::DiprosesDesa,
+    'perlu perbaikan' => StatusSurat::PerluPerbaikan,
+    'selesai' => StatusSurat::Selesai,
+    'diserahkan' => StatusSurat::Diserahkan,
+    'dibatalkan' => StatusSurat::Dibatalkan,
+]);
+
+it('hides Administrator attachment links behind the neutral message', function (): void {
+    $surat = buatSuratUntukDetail(Penduduk::factory()->create(), StatusSurat::MenungguDesa);
+    tambahkanLampiranDemoSurat($surat);
+    $lampiran = $surat->lampirans()->firstOrFail();
+    $administrator = User::factory()->administrator()->create();
+
+    Livewire::actingAs($administrator)
+        ->test('pages::surat.detail', ['surat' => $surat])
+        ->assertSee('Lampiran hanya dapat dilihat pada tahap pemeriksaan Anda.')
+        ->assertDontSee('ktp-demo-rahasia.png')
+        ->assertDontSee(route('surat.lampiran.tampil', $lampiran), false);
 });
 
 it('masks the NIK for RT and shows only a role label to the resident', function (): void {
@@ -140,6 +186,70 @@ it('shows full NIK to an active village employee', function (): void {
     Livewire::actingAs($pegawaiDesa)
         ->test('pages::surat.detail', ['surat' => $surat])
         ->assertSee('1234567890123456');
+});
+
+it('gives an Administrator with an active village assignment the normal stage actions and full NIK', function (): void {
+    $pemohon = Penduduk::factory()->create([
+        'nik' => '1234567890123456',
+    ]);
+    $surat = buatSuratUntukDetail($pemohon, StatusSurat::MenungguDesa);
+    $pegawaiDesa = buatPegawaiDesaUntukDetail();
+    $pegawaiDesa->assignRole(RoleKode::Administrator->label());
+
+    Livewire::actingAs($pegawaiDesa)
+        ->test('pages::surat.detail', ['surat' => $surat])
+        ->assertSee('1234567890123456')
+        ->assertSee('wire:click="terima"', false)
+        ->assertDontSee('wire:click="mintaSetujui"', false);
+});
+
+it('treats an Administrator with an inactive village assignment as read-only with masked NIK', function (): void {
+    $pemohon = Penduduk::factory()->create([
+        'nik' => '1234567890123456',
+    ]);
+    $surat = buatSuratUntukDetail($pemohon, StatusSurat::MenungguDesa);
+    $pegawaiDesa = buatPegawaiDesaUntukDetail();
+    $pegawaiDesa->assignRole(RoleKode::Administrator->label());
+    Pegawai::query()
+        ->where('penduduk_id', $pegawaiDesa->penduduk_id)
+        ->update(['is_aktif' => false]);
+
+    Livewire::actingAs($pegawaiDesa)
+        ->test('pages::surat.detail', ['surat' => $surat])
+        ->assertSee('1234••••••••3456')
+        ->assertDontSee('1234567890123456')
+        ->assertDontSee('wire:click="terima"', false)
+        ->assertDontSee('wire:submit="selesaikan"', false);
+});
+
+it('limits an Administrator who is an active RT leader to actions in the RT stage and own region', function (): void {
+    $pemohon = Penduduk::factory()->create([
+        'nik' => '1234567890123456',
+    ]);
+    $suratRt = buatSuratUntukDetail($pemohon, StatusSurat::MenungguRt);
+    $suratRw = buatSuratUntukDetail($pemohon, StatusSurat::MenungguRw);
+    $petugasRt = buatKetuaRtUntukDetail($pemohon);
+    $petugasRt->assignRole(RoleKode::Administrator->label());
+
+    Livewire::actingAs($petugasRt)
+        ->test('pages::surat.detail', ['surat' => $suratRt])
+        ->assertSee('1234••••••••3456')
+        ->assertDontSee('1234567890123456')
+        ->assertSee('wire:click="mintaSetujui"', false);
+
+    Livewire::actingAs($petugasRt)
+        ->test('pages::surat.detail', ['surat' => $suratRw])
+        ->assertDontSee('wire:click="mintaSetujui"', false)
+        ->assertDontSee('wire:click="mintaTolak"', false);
+
+    $suratLuarWilayah = buatSuratUntukDetail(
+        Penduduk::factory()->create(),
+        StatusSurat::MenungguRt,
+    );
+
+    $this->actingAs($petugasRt)
+        ->get(route('surat.show', $suratLuarWilayah))
+        ->assertForbidden();
 });
 
 it('returns the demo RT to the queue after approval without a forbidden rerender', function (): void {
