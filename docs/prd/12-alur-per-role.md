@@ -47,24 +47,25 @@ Satu orang boleh punya **lebih dari satu role** (mis. Ketua RT yang juga warga).
 
 | Langkah | Penjelasan |
 |---|---|
-| Cakupan | Hanya surat dengan `rt_id` = RT yang ia pimpin (ketua aktif) |
+| Cakupan | Detail baca-saja untuk surat dengan `rt_id` = RT yang ia pimpin (ketua aktif), pada status apa pun; mengikuti `Surat::untukPengguna` |
 | Menu | Dashboard, Antrean Surat, Laporan ringkas, (plus menu Penduduk jika juga warga) |
 | Antrean | Surat berstatus `menunggu_rt` |
-| Memeriksa | Data pemohon, isi formulir, lampiran |
-| Setuju | Status → `menunggu_rw`. Tracking tercatat (nama dan jabatan RT disimpan sebagai snapshot) |
-| Tolak | Alasan wajib. Status → `perlu_perbaikan`, kembali ke warga |
-| Tidak bisa | Memberi nomor surat, melihat surat RT lain, menyetujui surat yang sudah lewat tahap RT |
+| Memeriksa | Pada tahap RT: data pemohon, isi formulir, dan lampiran. Di luar tahap RT: detail baca-saja, NIK tetap dimasker, lampiran disembunyikan |
+| Setuju | Hanya saat `menunggu_rt`. Status → `menunggu_rw`; tracking tercatat (nama dan jabatan RT disimpan sebagai snapshot), lalu kembali ke antrean dengan toast nomor resi dan tahap tujuan |
+| Tolak | Hanya saat `menunggu_rt`. Alasan wajib. Status → `perlu_perbaikan`, kembali ke warga; kembali ke antrean dengan toast nomor resi dan tahap tujuan |
+| Tidak bisa | Memberi nomor surat, melihat surat RT lain, atau memproses surat milik/untuk dirinya |
 | Pergantian ketua | Ketua lama kehilangan akses antrean otomatis. Riwayat tracking lama tetap utuh |
 
 ## 5. Ketua RW
 
 | Langkah | Penjelasan |
 |---|---|
-| Cakupan | Surat dari semua RT di bawah RW yang ia pimpin |
+| Cakupan | Detail baca-saja untuk surat dari semua RT di bawah RW yang ia pimpin (ketua aktif), pada status apa pun; mengikuti `Surat::untukPengguna` |
 | Antrean | Surat berstatus `menunggu_rw` |
-| Setuju | Status → `menunggu_desa` |
-| Tolak | Alasan wajib. Status → `perlu_perbaikan` |
-| Lainnya | Sama dengan RT, cakupannya lebih luas |
+| Memeriksa | Pada tahap RW: data pemohon, isi formulir, dan lampiran. Di luar tahap RW: detail baca-saja, NIK tetap dimasker, lampiran disembunyikan |
+| Setuju | Hanya saat `menunggu_rw`. Status → `menunggu_desa`; kembali ke antrean dengan toast nomor resi dan tahap tujuan |
+| Tolak | Hanya saat `menunggu_rw`. Alasan wajib. Status → `perlu_perbaikan`; kembali ke antrean dengan toast nomor resi dan tahap tujuan |
+| Lainnya | Larangan memproses surat milik/untuk dirinya tetap berlaku. Ketua yang masa jabatannya berakhir dan ketua wilayah lain ditolak |
 
 ## 6. Pihak Desa
 
@@ -74,11 +75,13 @@ Satu orang boleh punya **lebih dari satu role** (mis. Ketua RT yang juga warga).
 | Antrean | `menunggu_desa` dan `diproses_desa` |
 | Terima | Status → `diproses_desa`, pegawai penerima tercatat |
 | Teruskan | Ke pegawai lain (jabatan yang `menerima_surat`). Tracking mencatat dari siapa ke siapa |
-| Nomor surat | Dibuat otomatis (format dari pengaturan), aman dari nomor ganda |
+| Nomor surat | Dibuat otomatis (format dari pengaturan), aman dari nomor ganda. Nomor yang sudah terbit tetap ditampilkan dan tombol **Beri nomor** disembunyikan |
 | Penandatangan | Pegawai dengan jabatan yang ditetapkan (mis. Kepala Desa). Namanya disimpan sebagai snapshot di surat |
 | Selesaikan | Status → `selesai`. PDF siap dicetak atau diunduh |
 | Serahkan | Status → `diserahkan` setelah warga menerima |
-| Tolak | Alasan wajib. Status → `perlu_perbaikan` |
+| Tolak | Alasan wajib. Status → `perlu_perbaikan`; kembali ke antrean dengan toast nomor resi dan tahap tujuan |
+| Aksi tahap Desa | **Terima**, **Teruskan**, dan **Beri nomor** tetap di halaman detail dan menyegarkan data |
+| Detail selesai | Warga pemilik melihat informasi surat siap diambil; petugas melihat teks netral bahwa surat menunggu penyerahan |
 | Arsip | Menu Arsip Surat untuk surat yang sudah selesai |
 | Kependudukan | Kelola data penduduk, impor/ekspor, mutasi masuk dan keluar |
 | Laporan | Rekap surat dan penduduk |

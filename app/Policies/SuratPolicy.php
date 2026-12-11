@@ -40,8 +40,8 @@ final class SuratPolicy
             return true;
         }
 
-        return $this->canProcess($user, $surat, AksiSurat::Setujui)
-            || $this->canProcess($user, $surat, AksiSurat::Tolak);
+        return $this->canViewAsKetuaRt($user, $surat)
+            || $this->canViewAsKetuaRw($user, $surat);
     }
 
     public function submit(User $user, Surat $surat): bool
@@ -116,6 +116,24 @@ final class SuratPolicy
             && $surat->pemohon_id === $user->penduduk_id
             && $this->peta->cari($surat->status, $aksi) !== null
             && $this->isWithinScope($user, $surat);
+    }
+
+    private function canViewAsKetuaRt(User $user, Surat $surat): bool
+    {
+        return $user->hasRole(RoleKode::RukunTetangga->label())
+            && $user->can('surat.proses-rt')
+            && $this->isWithinScope($user, $surat)
+            && ! $this->isOwnerOrRecipient($user, $surat)
+            && $this->isKetuaRtAktif($user, $surat);
+    }
+
+    private function canViewAsKetuaRw(User $user, Surat $surat): bool
+    {
+        return $user->hasRole(RoleKode::RukunWarga->label())
+            && $user->can('surat.proses-rw')
+            && $this->isWithinScope($user, $surat)
+            && ! $this->isOwnerOrRecipient($user, $surat)
+            && $this->isKetuaRwAktif($user, $surat);
     }
 
     /**

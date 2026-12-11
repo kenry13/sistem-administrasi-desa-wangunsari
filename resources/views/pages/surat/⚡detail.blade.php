@@ -16,6 +16,7 @@ use App\Exceptions\TransisiSuratTidakValid;
 use App\Livewire\Forms\Surat\TindakanSuratForm;
 use App\Models\Pegawai;
 use App\Models\Surat\Surat;
+use App\Models\Surat\SuratLampiran;
 use App\Models\Surat\SuratTracking;
 use App\Models\User;
 use App\Queries\Surat\DaftarPegawaiSuratQuery;
@@ -23,6 +24,7 @@ use Flux\Flux;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -95,10 +97,14 @@ new #[Title('Detail Surat')] class extends Component
 
     public function setujui(SetujuiSurat $action): void
     {
-        $this->jalankanAksi(
+        $surat = $this->jalankanAksi(
             fn (): Surat => $action->handle($this->aktor(), $this->surat),
-            'Surat berhasil disetujui.',
+            null,
         );
+
+        if ($surat !== null) {
+            $this->arahkanKeAntreanSetelahTindakan($surat, 'berhasil disetujui');
+        }
     }
 
     public function mintaTolak(): void
@@ -115,10 +121,14 @@ new #[Title('Detail Surat')] class extends Component
     {
         $this->form->validate($this->form->rulesFor('tolak'));
 
-        $this->jalankanAksi(
+        $surat = $this->jalankanAksi(
             fn (): Surat => $action->handle($this->aktor(), $this->surat, $this->form->alasan),
-            'Surat dikembalikan untuk diperbaiki.',
+            null,
         );
+
+        if ($surat !== null) {
+            $this->arahkanKeAntreanSetelahTindakan($surat, 'ditolak');
+        }
     }
 
     public function terima(TerimaSuratDesa $action): void
@@ -273,7 +283,43 @@ new #[Title('Detail Surat')] class extends Component
             'tahapAktif' => $this->statusTahapAktif($this->surat->status),
             'alasanPerbaikan' => $this->alasanPerbaikan(),
             'untukWarga' => $this->untukWarga(),
+            'bolehMelihatLampiran' => $this->bolehMelihatLampiran(),
         ]);
+    }
+
+    private function bolehMelihatLampiran(): bool
+    {
+        $aktor = $this->aktor();
+        $surat = $this->surat;
+
+        if ($surat->lampirans->isNotEmpty()) {
+            return $surat->lampirans->every(
+                fn (SuratLampiran $lampiran): bool => Gate::forUser($aktor)->allows('view', $lampiran),
+            );
+        }
+
+        if (
+            $this->untukWarga()
+            || ! $aktor->hasAnyRole([
+                RoleKode::RukunTetangga->label(),
+                RoleKode::RukunWarga->label(),
+                RoleKode::PihakDesa->label(),
+            ])
+        ) {
+            return true;
+        }
+
+        return collect([
+            'approve',
+            'reject',
+            'acceptAtVillage',
+            'forwardAtVillage',
+            'assignNumber',
+            'complete',
+            'handOver',
+        ])->contains(
+            fn (string $ability): bool => Gate::forUser($aktor)->allows($ability, $surat),
+        );
     }
 
     private function bolehMelihatNikPenuh(): bool
@@ -320,6 +366,23 @@ new #[Title('Detail Surat')] class extends Component
         }
 
         return $surat;
+    }
+
+    private function arahkanKeAntreanSetelahTindakan(Surat $surat, string $hasil): void
+    {
+        $tahapTujuan = match ($surat->status->tahap()) {
+            'penduduk' => 'warga untuk perbaikan',
+            'rt' => 'antrean RT',
+            'rw' => 'antrean RW',
+            'desa' => 'antrean Desa',
+            'selesai' => 'tahap selesai',
+        };
+
+        Flux::toast(
+            variant: 'success',
+            text: "Surat {$surat->no_resi} {$hasil}. Tahap tujuan: {$tahapTujuan}.",
+        );
+        $this->redirectRoute('surat.antrean');
     }
 
     private function periksaOtorisasiModal(\Closure $otorisasi): bool
@@ -396,7 +459,9 @@ new #[Title('Detail Surat')] class extends Component
                     <flux:button type="button" variant="ghost" icon="arrow-right" class="min-h-11" wire:click="mintaTeruskan">Teruskan</flux:button>
                 @endcan
                 @can('assignNumber', $surat)
-                    <flux:button type="button" variant="ghost" icon="hashtag" class="min-h-11" wire:click="beriNomor" wire:loading.attr="disabled">Beri nomor</flux:button>
+                    @if ($surat->no_surat === null)
+                        <flux:button type="button" variant="ghost" icon="hashtag" class="min-h-11" wire:click="beriNomor" wire:loading.attr="disabled">Beri nomor</flux:button>
+                    @endif
                 @endcan
                 @can('complete', $surat)
                     <flux:button type="button" variant="primary" icon="check-badge" class="min-h-11" wire:click="mintaSelesaikan">Selesaikan</flux:button>
@@ -426,9 +491,15 @@ new #[Title('Detail Surat')] class extends Component
         @endif
 
         @if (in_array($surat->status, [App\Enums\StatusSurat::Selesai, App\Enums\StatusSurat::Diserahkan], true))
-            <flux:callout variant="success" icon="check-circle" heading="Surat siap diambil di kantor desa">
-                Silakan datang ke kantor desa untuk mengambil surat cetak.
-            </flux:callout>
+            @if ($untukWarga)
+                <flux:callout variant="success" icon="check-circle" heading="Surat siap diambil di kantor desa">
+                    Silakan datang ke kantor desa untuk mengambil surat cetak.
+                </flux:callout>
+            @else
+                <flux:callout variant="success" icon="check-circle" heading="Surat telah selesai; menunggu penyerahan">
+                    Proses penyerahan surat kepada warga belum dicatat.
+                </flux:callout>
+            @endif
         @endif
 
         <ol class="grid grid-cols-5 gap-2" aria-label="Tahapan surat">
@@ -525,7 +596,9 @@ new #[Title('Detail Surat')] class extends Component
 
         <flux:card class="space-y-4">
             <flux:heading level="2">Lampiran</flux:heading>
-            @if ($surat->lampirans->isEmpty())
+            @if (! $bolehMelihatLampiran)
+                <flux:text>Lampiran hanya dapat dilihat pada tahap pemeriksaan Anda.</flux:text>
+            @elseif ($surat->lampirans->isEmpty())
                 <flux:text>Belum ada lampiran.</flux:text>
             @else
                 <ul class="grid gap-3 sm:grid-cols-2">
